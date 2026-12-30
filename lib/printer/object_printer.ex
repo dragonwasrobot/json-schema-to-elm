@@ -4,7 +4,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   A printer for printing an 'object' type decoder.
   """
 
-  require Elixir.{EEx, Logger}
+  require Elixir.EEx
   alias JS2E.Printer.{PrinterError, PrinterResult}
 
   alias JS2E.Printer.Utils.{

@@ -4,7 +4,7 @@ defmodule JS2E.Printer.EnumPrinter do
   Prints the Elm type, JSON decoder and JSON eecoder for a JSON schema 'enum'.
   """
 
-  require Elixir.{EEx, Logger}
+  require Elixir.EEx
   alias JS2E.Printer
   alias JsonSchema.Types
   alias Printer.{PrinterResult, Utils}

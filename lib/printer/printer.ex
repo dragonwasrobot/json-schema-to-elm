@@ -5,7 +5,6 @@ defmodule JS2E.Printer do
   """
 
   require Elixir.EEx
-  require Logger
   alias JS2E.Printer
   alias JsonSchema.Types
 

@@ -4,7 +4,6 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
   tests.
   """
 
-  require Logger
   alias JS2E.Printer
   alias JsonSchema.{Resolver, Types}
   alias Printer.{PrinterError, Utils}

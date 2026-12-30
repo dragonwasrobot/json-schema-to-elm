@@ -1,7 +1,6 @@
 defmodule JS2ETest.Printer.OneOfPrinter do
   use ExUnit.Case
 
-  require Logger
   alias JS2E.Printer
   alias JsonSchema.Types
   alias Printer.OneOfPrinter

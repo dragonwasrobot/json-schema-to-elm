@@ -40,7 +40,6 @@ defmodule JS2E.Printer.PrinterResult do
   including printed schema, warnings, and errors.
   """
 
-  require Logger
   alias JS2E.Printer.PrinterError
 
   @type t :: %__MODULE__{printed_schema: String.t(), errors: [PrinterError.t()]}
@@ -84,7 +83,6 @@ defmodule JS2E.Printer.SchemaResult do
   including printed schema, warnings, and errors.
   """
 
-  require Logger
   alias JS2E.Printer.PrinterError
 
   @type fileDictionary :: %{required(Path.t()) => String.t()}

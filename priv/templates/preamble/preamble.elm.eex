@@ -12,6 +12,6 @@ import Json.Decode.Pipeline
         , required
         )
 import Json.Encode as Encode exposing (Value)
-<%= for import_name <- imports do %><%#
-%>import <%= prefix %><%= import_name %> as <%= import_name %>
+<%= for import_name <- imports do %><%!--
+--%>import <%= prefix %><%= import_name %> as <%= import_name %>
 <% end %>

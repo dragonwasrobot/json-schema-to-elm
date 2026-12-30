@@ -220,7 +220,7 @@ defmodule JS2E.Printer.Utils.Naming do
   @spec upcase_first(String.t()) :: String.t()
   def upcase_first(string) when is_binary(string) do
     if String.length(string) > 0 do
-      String.upcase(String.at(string, 0)) <> String.slice(string, 1..-1)
+      String.upcase(String.at(string, 0)) <> String.slice(string, 1..-1//1)
     else
       ""
     end
@@ -238,7 +238,7 @@ defmodule JS2E.Printer.Utils.Naming do
   @spec downcase_first(String.t()) :: String.t()
   def downcase_first(string) when is_binary(string) do
     if String.length(string) > 0 do
-      String.downcase(String.at(string, 0)) <> String.slice(string, 1..-1)
+      String.downcase(String.at(string, 0)) <> String.slice(string, 1..-1//1)
     else
       ""
     end

@@ -4,7 +4,7 @@ defmodule JS2E.Printer.UnionPrinter do
   A printer for printing an 'object' type decoder.
   """
 
-  require Elixir.{EEx, Logger}
+  require Elixir.EEx
   alias JS2E.Printer
   alias JsonSchema.Types
   alias Printer.{PrinterResult, Utils}

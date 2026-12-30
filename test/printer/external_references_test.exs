@@ -1,7 +1,6 @@
 defmodule JS2ETest.Printer.ExternalReferences do
   use ExUnit.Case
 
-  require Logger
   alias JS2E.Printer
   alias JsonSchema.Types
 

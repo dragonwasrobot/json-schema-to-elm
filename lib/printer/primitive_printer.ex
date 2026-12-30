@@ -4,7 +4,6 @@ defmodule JS2E.Printer.PrimitivePrinter do
   A printer for printing an 'object' type decoder.
   """
 
-  require Logger
   alias JS2E.Printer.PrinterResult
   alias JsonSchema.Types
   alias Types.{PrimitiveType, SchemaDefinition}

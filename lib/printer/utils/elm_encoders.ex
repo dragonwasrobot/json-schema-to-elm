@@ -4,7 +4,6 @@ defmodule JS2E.Printer.Utils.ElmEncoders do
   Elm encoder definitions.
   """
 
-  require Logger
   alias JS2E.Printer
   alias JsonSchema.Types
   alias Printer.{PrinterError, Utils}

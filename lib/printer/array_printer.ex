@@ -4,7 +4,7 @@ defmodule JS2E.Printer.ArrayPrinter do
   A printer for printing an 'array' type decoder.
   """
 
-  require Elixir.{EEx, Logger}
+  require Elixir.EEx
   alias JS2E.Printer
   alias JsonSchema.{Parser, Resolver, Types}
   alias Parser.ParserError

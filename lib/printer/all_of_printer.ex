@@ -4,7 +4,7 @@ defmodule JS2E.Printer.AllOfPrinter do
   A printer for printing an 'all of' type decoder.
   """
 
-  require Elixir.{EEx, Logger}
+  require Elixir.EEx
   alias JS2E.Printer
   alias JsonSchema.{Parser, Resolver, Types}
   alias Parser.ParserError

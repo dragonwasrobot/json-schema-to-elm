@@ -4,7 +4,6 @@ defmodule JS2E.Printer.Utils.CommonOperations do
   for common operations across printers.
   """
 
-  require Logger
   alias JS2E.Printer.PrinterError
 
   @spec split_ok_and_errors([{:ok, any} | {:error, PrinterError.t()}]) ::

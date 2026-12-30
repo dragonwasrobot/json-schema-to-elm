@@ -4,7 +4,6 @@ defmodule JS2E.Printer.TypeReferencePrinter do
   A printer for printing a type reference decoder.
   """
 
-  require Logger
   alias JS2E.Printer
   alias JsonSchema.Types
   alias Printer.PrinterResult

@@ -38,9 +38,8 @@ defmodule JS2E.MixProject do
       {:dialyxir, "~> 1.2", only: [:dev], runtime: false},
       {:ex_doc, "~> 0.29", only: :dev, runtime: false},
       {:excoveralls, "~> 0.16", only: :test, runtime: false},
-      {:gradient, github: "esl/gradient", only: [:dev], runtime: false},
       # {:json_schema, path: "../json_schema/"},
-      {:json_schema, "~> 0.5"},
+      {:json_schema, "~> 0.6"},
       {:typed_struct, "~> 0.3"}
     ]
   end
