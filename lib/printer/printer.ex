@@ -65,14 +65,14 @@ defmodule JS2E.Printer do
     @elm_json_location
   )
 
-  @tool_versions_location Path.join(
-                            @templates_location,
-                            "project/tool_versions.eex"
-                          )
+  @mise_toml_location Path.join(
+                        @templates_location,
+                        "project/mise.toml.eex"
+                      )
   EEx.function_from_file(
     :defp,
-    :tool_versions_template,
-    @tool_versions_location
+    :mise_toml_template,
+    @mise_toml_location
   )
 
   @encode_location Path.join(
@@ -92,7 +92,7 @@ defmodule JS2E.Printer do
       "./#{@output_location}/src/Helper/Encode.elm" => encode_template(),
       "./#{@output_location}/package.json" => package_template(),
       "./#{@output_location}/elm.json" => elm_json_template(),
-      "./#{@output_location}/.tool-versions" => tool_versions_template()
+      "./#{@output_location}/mise.toml" => mise_toml_template()
     }
 
     schema_dict
