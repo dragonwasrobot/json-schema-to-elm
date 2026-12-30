@@ -1,8 +1,8 @@
 defmodule JS2E.MixProject do
   use Mix.Project
 
-  @version "2.9.1"
-  @elixir_version "~> 1.14"
+  @version "2.9.2"
+  @elixir_version "~> 1.20"
 
   def project do
     [
@@ -15,7 +15,6 @@ defmodule JS2E.MixProject do
       dialyzer: dialyzer(),
       docs: docs(),
       escript: escript(),
-      preferred_cli_env: preferred_cli_env(),
       test_coverage: test_coverage(),
       build_embedded: Mix.env() == :prod,
       start_permanent: Mix.env() == :prod
@@ -71,12 +70,14 @@ defmodule JS2E.MixProject do
     [main_module: JS2E, name: "js2e"]
   end
 
-  defp preferred_cli_env do
+  def cli do
     [
-      coveralls: :test,
-      "coveralls.detail": :test,
-      "coveralls.post": :test,
-      "coveralls.html": :test
+      preferred_envs: [
+        coveralls: :test,
+        "coveralls.detail": :test,
+        "coveralls.post": :test,
+        "coveralls.html": :test
+      ]
     ]
   end
 
