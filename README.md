@@ -343,12 +343,11 @@ encodeDecodePointTest =
 ```
 
 Finally, `js2e` also generates package config files, `package.json` and
-`elm.json`, and a `.tool-versions` file, making it easy to test that the
-generated Elm code is behaving as expected. Note that the `.tool-versions` file
-is not a file required by `elm` nor `elm-test` but instead a file used by the
-`asdf` version manager, https://github.com/asdf-vm/asdf, to install and run the
-correct compiler versions of `node` and `elm` specified in the `.tool-versions`
-file for a given project.
+`elm.json`, and a `mise.toml` file, making it easy to test that the generated
+Elm code is behaving as expected. Note that the `mise.toml` file is not a file
+required by `elm` nor `elm-test` but instead a file used by the `mise` version
+manager, https://mise.jdx.dev/, to install and run the correct compiler versions
+of `node` and `elm` specified in the `mise.toml` file for a given project.
 
 Thus, if we supply the following directory structure to `js2e` in the above
 case:
@@ -365,7 +364,7 @@ the following new directory structure is generated:
 ```
 .
 └── js2e_output/
-    ├── .tool-versions
+    ├── mise.toml
     ├── package.json
     ├── elm.json
     ├── src/
