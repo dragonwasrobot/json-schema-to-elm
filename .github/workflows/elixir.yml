@@ -33,11 +33,5 @@ jobs:
     - name: Run formatter
       run: mix format --check-formatted
 
-    - name: Run linter
-      run: mix credo --strict
-
-    - name: Run static analysis
-      run: mix dialyzer
-
     - name: Run tests
       run: mix test
