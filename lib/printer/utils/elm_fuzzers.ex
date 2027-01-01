@@ -6,7 +6,7 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
 
   alias JS2E.Printer
   alias JsonSchema.{Resolver, Types}
-  alias Printer.{PrinterError, Utils}
+  alias Printer.{Context, PrinterError, Utils}
 
   alias Types.{
     AllOfType,
@@ -67,17 +67,13 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
           String.t(),
           Types.typeDefinition(),
           SchemaDefinition.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, [field_fuzzer()]} | {:error, PrinterError.t()}
   def create_fuzzer_names(
         property_name,
         resolved_type,
         resolved_schema,
-        context_schema,
-        schema_dict,
-        module_name
+        %Context{schema_def: schema_def, schema_dict: schema_dict, module_name: module_name}
       ) do
     if resolved_type.name == :anonymous do
       {resolved_pairs, errors} =
@@ -88,7 +84,7 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
               Resolver.resolve_type(
                 path,
                 resolved_type.path,
-                context_schema,
+                schema_def,
                 schema_dict
               )
             end)
@@ -103,14 +99,14 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
               Resolver.resolve_type(
                 path,
                 resolved_type.path,
-                context_schema,
+                schema_def,
                 schema_dict
               )
             end)
             |> CommonOperations.split_ok_and_errors()
 
           _ ->
-            # TODO: Other cases?
+            # Any other cases?
             {[], []}
         end
 
@@ -124,7 +120,7 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
               resolved_type.name,
               resolved_type,
               schema,
-              context_schema,
+              schema_def,
               module_name
             )
           end)
@@ -137,7 +133,7 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
           property_name,
           resolved_type,
           resolved_schema,
-          context_schema,
+          schema_def,
           module_name
         )
 

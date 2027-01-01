@@ -5,7 +5,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   """
 
   require Elixir.EEx
-  alias JS2E.Printer.{PrinterError, PrinterResult}
+  alias JS2E.Printer.{Context, PrinterError, PrinterResult}
 
   alias JS2E.Printer.Utils.{
     CommonOperations,
@@ -19,7 +19,7 @@ defmodule JS2E.Printer.ObjectPrinter do
 
   alias JsonSchema.{Parser, Resolver, Types}
   alias Parser.Util, as: ParserUtil
-  alias Types.{ObjectType, SchemaDefinition}
+  alias Types.ObjectType
 
   @type property_name :: String.t()
   @type module_name :: String.t()
@@ -32,12 +32,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   EEx.function_from_file(:defp, :type_template, @type_location, [:product_type])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_type(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          module_name()
-        ) :: PrinterResult.t()
+  @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_type(
         %ObjectType{
           name: name,
@@ -45,24 +40,13 @@ defmodule JS2E.Printer.ObjectPrinter do
           properties: properties,
           required: required
         },
-        schema_def,
-        schema_dict,
-        module_name
+        context
       ) do
-    type_name = Naming.create_root_name(name, schema_def)
+    type_name = Naming.create_root_name(name, context.schema_def)
 
     fields_result =
       properties
-      |> Enum.map(
-        &create_type_fields(
-          &1,
-          required,
-          path,
-          schema_def,
-          schema_dict,
-          module_name
-        )
-      )
+      |> Enum.map(&create_type_fields(&1, required, path, context))
 
     {fields, errors} =
       fields_result
@@ -77,28 +61,19 @@ defmodule JS2E.Printer.ObjectPrinter do
           {property_name(), Types.typeIdentifier()},
           [property_name()],
           URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          module_name()
+          Context.t()
         ) ::
           {:ok, [ElmTypes.named_field()]}
           | {:error, PrinterError.t()}
-  defp create_type_fields(
-         {property_name, property_path},
-         required,
-         parent,
-         schema_def,
-         schema_dict,
-         module_name
-       ) do
+  defp create_type_fields({property_name, property_path}, required, parent, context) do
     properties_path = ParserUtil.add_fragment_child(parent, property_name)
 
     with {:ok, {resolved_type, resolved_schema}} <-
            Resolver.resolve_type(
              property_path,
              properties_path,
-             schema_def,
-             schema_dict
+             context.schema_def,
+             context.schema_dict
            ),
          {:ok, fields} <-
            ElmTypes.create_fields(
@@ -106,9 +81,7 @@ defmodule JS2E.Printer.ObjectPrinter do
              resolved_type,
              resolved_schema,
              parent,
-             schema_def,
-             schema_dict,
-             module_name
+             context
            ) do
       named_fields =
         fields
@@ -138,12 +111,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_decoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_decoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_decoder(
         %ObjectType{
           name: name,
@@ -151,25 +119,14 @@ defmodule JS2E.Printer.ObjectPrinter do
           properties: properties,
           required: required
         },
-        schema_def,
-        schema_dict,
-        module_name
+        context
       ) do
-    type_name = Naming.create_root_name(name, schema_def)
+    type_name = Naming.create_root_name(name, context.schema_def)
     decoder_name = "#{Naming.downcase_first(type_name)}Decoder"
 
     {decoder_clauses, errors} =
       properties
-      |> Enum.map(fn property ->
-        create_decoder_clause(
-          property,
-          required,
-          path,
-          schema_def,
-          schema_dict,
-          module_name
-        )
-      end)
+      |> Enum.map(fn property -> create_decoder_clause(property, required, path, context) end)
       |> CommonOperations.split_ok_and_errors()
 
     decoder_clauses =
@@ -199,9 +156,7 @@ defmodule JS2E.Printer.ObjectPrinter do
           {String.t(), String.t()},
           [String.t()],
           URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) ::
           {:ok, [ElmDecoders.named_product_clause()]}
           | {:error, PrinterError.t()}
@@ -209,9 +164,7 @@ defmodule JS2E.Printer.ObjectPrinter do
          {property_name, property_path},
          required,
          parent,
-         schema_def,
-         schema_dict,
-         module_name
+         context
        ) do
     properties_path = ParserUtil.add_fragment_child(parent, property_name)
 
@@ -219,8 +172,8 @@ defmodule JS2E.Printer.ObjectPrinter do
            Resolver.resolve_type(
              property_path,
              properties_path,
-             schema_def,
-             schema_dict
+             context.schema_def,
+             context.schema_dict
            ),
          {:ok, clauses} <-
            ElmDecoders.create_clauses(
@@ -228,9 +181,7 @@ defmodule JS2E.Printer.ObjectPrinter do
              resolved_type,
              resolved_schema,
              required,
-             schema_def,
-             schema_dict,
-             module_name
+             context
            ) do
       {:ok, clauses}
     else
@@ -247,12 +198,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_encoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_encoder(
         %ObjectType{
           name: name,
@@ -260,26 +206,15 @@ defmodule JS2E.Printer.ObjectPrinter do
           properties: properties,
           required: required
         },
-        schema_def,
-        schema_dict,
-        module_name
+        context
       ) do
-    type_name = Naming.create_root_name(name, schema_def)
+    type_name = Naming.create_root_name(name, context.schema_def)
     encoder_name = "encode#{type_name}"
     argument_name = Naming.downcase_first(type_name)
 
     {encoder_properties, errors} =
       properties
-      |> Enum.map(
-        &create_encoder_property(
-          &1,
-          required,
-          path,
-          schema_def,
-          schema_dict,
-          module_name
-        )
-      )
+      |> Enum.map(&create_encoder_property(&1, required, path, context))
       |> CommonOperations.split_ok_and_errors()
 
     %{
@@ -297,17 +232,13 @@ defmodule JS2E.Printer.ObjectPrinter do
           {String.t(), Types.typeIdentifier()},
           [String.t()],
           URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, map} | {:error, PrinterError.t()}
   defp create_encoder_property(
          {property_name, property_path},
          required,
          parent,
-         schema_def,
-         schema_dict,
-         module_name
+         %Context{schema_def: schema_def, schema_dict: schema_dict, module_name: module_name}
        ) do
     properties_path = ParserUtil.add_fragment_child(parent, property_name)
 
@@ -342,19 +273,12 @@ defmodule JS2E.Printer.ObjectPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_fuzzer(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_fuzzer(
         %ObjectType{name: name, path: path, properties: properties, required: required},
-        schema_def,
-        schema_dict,
-        module_name
+        context
       ) do
-    type_name = Naming.create_root_name(name, schema_def)
+    type_name = Naming.create_root_name(name, context.schema_def)
     argument_name = Naming.downcase_first(type_name)
     decoder_name = "#{Naming.downcase_first(type_name)}Decoder"
     encoder_name = "encode#{Naming.upcase_first(type_name)}"
@@ -362,16 +286,7 @@ defmodule JS2E.Printer.ObjectPrinter do
 
     {fuzzers, errors} =
       properties
-      |> Enum.map(
-        &create_property_fuzzer(
-          &1,
-          required,
-          path,
-          schema_def,
-          schema_dict,
-          module_name
-        )
-      )
+      |> Enum.map(&create_property_fuzzer(&1, required, path, context))
       |> CommonOperations.split_ok_and_errors()
 
     %{
@@ -390,17 +305,13 @@ defmodule JS2E.Printer.ObjectPrinter do
           {String.t(), Types.typeIdentifier()},
           [String.t()],
           URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, [String.t()]} | {:error, PrinterError.t()}
   defp create_property_fuzzer(
          {property_name, property_path},
          required,
          parent,
-         schema_def,
-         schema_dict,
-         module_name
+         context
        ) do
     properties_path = ParserUtil.add_fragment_child(parent, property_name)
 
@@ -408,17 +319,15 @@ defmodule JS2E.Printer.ObjectPrinter do
            Resolver.resolve_type(
              property_path,
              properties_path,
-             schema_def,
-             schema_dict
+             context.schema_def,
+             context.schema_dict
            ),
          {:ok, field_fuzzers} <-
            ElmFuzzers.create_fuzzer_names(
              property_name,
              resolved_type,
              resolved_schema,
-             schema_def,
-             schema_dict,
-             module_name
+             context
            ) do
       fuzzers =
         field_fuzzers

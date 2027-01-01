@@ -3,13 +3,13 @@ defmodule JS2ETest.Printer.UnionPrinter do
 
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.UnionPrinter
+  alias Printer.{Context, UnionPrinter}
   alias Types.{SchemaDefinition, UnionType}
 
+  # TESTS
+
   test "print union type value" do
-    result =
-      union_type()
-      |> UnionPrinter.print_type(schema_def(), %{}, module_name())
+    result = UnionPrinter.print_type(union_type(), context())
 
     expected_union_type_program = """
     type FavoriteNumber
@@ -23,9 +23,7 @@ defmodule JS2ETest.Printer.UnionPrinter do
   end
 
   test "print union type with null value" do
-    result =
-      union_type_with_null()
-      |> UnionPrinter.print_type(schema_def(), %{}, module_name())
+    result = UnionPrinter.print_type(union_type_with_null(), context())
 
     expected_union_type_program = """
     type FavoriteNumber
@@ -39,9 +37,7 @@ defmodule JS2ETest.Printer.UnionPrinter do
   end
 
   test "print union decoder" do
-    result =
-      union_type()
-      |> UnionPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = UnionPrinter.print_decoder(union_type(), context())
 
     expected_union_decoder_program = """
     favoriteNumberDecoder : Decoder FavoriteNumber
@@ -57,9 +53,7 @@ defmodule JS2ETest.Printer.UnionPrinter do
   end
 
   test "print union decoder with null value" do
-    result =
-      union_type_with_null()
-      |> UnionPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = UnionPrinter.print_decoder(union_type_with_null(), context())
 
     expected_union_decoder_program = """
     favoriteNumberDecoder : Decoder (Maybe FavoriteNumber)
@@ -76,9 +70,7 @@ defmodule JS2ETest.Printer.UnionPrinter do
   end
 
   test "print union encoder" do
-    result =
-      union_type()
-      |> UnionPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = UnionPrinter.print_encoder(union_type(), context())
 
     expected_union_encoder_program = """
     encodeFavoriteNumber : FavoriteNumber -> Value
@@ -97,9 +89,7 @@ defmodule JS2ETest.Printer.UnionPrinter do
   end
 
   test "print union fuzzer" do
-    result =
-      union_type()
-      |> UnionPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = UnionPrinter.print_fuzzer(union_type(), context())
 
     expected_union_fuzzer = """
     favoriteNumberFuzzer : Fuzzer FavoriteNumber
@@ -125,16 +115,7 @@ defmodule JS2ETest.Printer.UnionPrinter do
     assert union_fuzzer == expected_union_fuzzer
   end
 
-  defp module_name, do: "Domain"
-
-  defp schema_def,
-    do: %SchemaDefinition{
-      description: "Test schema",
-      id: URI.parse("http://example.com/test.json"),
-      file_path: "test.json",
-      title: "Test",
-      types: %{}
-    }
+  # FIXTURES
 
   defp union_type,
     do: %UnionType{
@@ -149,4 +130,16 @@ defmodule JS2ETest.Printer.UnionPrinter do
       path: ["#", "definitions", "favoriteNumber"],
       types: [:number, :integer, :null]
     }
+
+  defp context do
+    schema_def = %SchemaDefinition{
+      description: "Test schema",
+      id: URI.parse("http://example.com/test.json"),
+      file_path: "test.json",
+      title: "Test",
+      types: %{}
+    }
+
+    Context.new(schema_def, %{}, "Domain")
+  end
 end

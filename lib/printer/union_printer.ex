@@ -7,8 +7,8 @@ defmodule JS2E.Printer.UnionPrinter do
   require Elixir.EEx
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.{PrinterResult, Utils}
-  alias Types.{SchemaDefinition, UnionType}
+  alias Printer.{Context, PrinterResult, Utils}
+  alias Types.UnionType
   alias Utils.{ElmTypes, Indentation, Naming}
 
   @templates_location Application.compile_env(:js2e, :templates_location)
@@ -21,22 +21,9 @@ defmodule JS2E.Printer.UnionPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_type(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_type(
-        %UnionType{name: name, path: _path, types: types},
-        _schema_def,
-        _schema_dict,
-        _module_name
-      ) do
-    type_clauses =
-      types
-      |> create_type_clauses(name)
-
+  @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_type(%UnionType{name: name, path: _path, types: types}, _context) do
+    type_clauses = types |> create_type_clauses(name)
     type_name = name |> Naming.normalize_identifier(:upcase)
 
     %{name: type_name, clauses: {:named, type_clauses}}
@@ -71,18 +58,8 @@ defmodule JS2E.Printer.UnionPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_decoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_decoder(
-        %UnionType{name: name, path: _path, types: types},
-        _schema_def,
-        _schema_dict,
-        _module_name
-      ) do
+  @spec print_decoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_decoder(%UnionType{name: name, path: _path, types: types}, _context) do
     normalized_name = Naming.normalize_identifier(name, :downcase)
     decoder_name = "#{normalized_name}Decoder"
     type_name = Naming.upcase_first(normalized_name)
@@ -156,21 +133,9 @@ defmodule JS2E.Printer.UnionPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_encoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_encoder(
-        %UnionType{name: name, path: _path, types: types},
-        _schema_def,
-        _schema_dict,
-        _module_name
-      ) do
-    encoder_cases =
-      types
-      |> create_encoder_cases(name)
+  @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_encoder(%UnionType{name: name, path: _path, types: types}, _context) do
+    encoder_cases = types |> create_encoder_cases(name)
 
     type_name = Naming.normalize_identifier(name, :upcase)
     encoder_name = "encode#{type_name}"
@@ -216,27 +181,16 @@ defmodule JS2E.Printer.UnionPrinter do
   EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [:sum_fuzzer])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_fuzzer(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_fuzzer(
-        %UnionType{name: name, path: _path, types: types},
-        schema_def,
-        _schema_dict,
-        _module_name
-      ) do
-    type_name = Naming.create_root_name(name, schema_def)
+  @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_fuzzer(%UnionType{name: name, path: _path, types: types}, context) do
+    type_name = Naming.create_root_name(name, context.schema_def)
     argument_name = Naming.normalize_identifier(type_name, :downcase)
     decoder_name = "#{Naming.normalize_identifier(type_name, :downcase)}Decoder"
     encoder_name = "encode#{Naming.normalize_identifier(type_name, :upcase)}"
     fuzzer_name = "#{Naming.normalize_identifier(type_name, :downcase)}Fuzzer"
 
     fuzzers =
-      types
-      |> Enum.map(fn value_type -> to_clause_fuzzer(value_type, type_name) end)
+      types |> Enum.map(fn value_type -> to_clause_fuzzer(value_type, type_name) end)
 
     %{
       name: fuzzer_name,

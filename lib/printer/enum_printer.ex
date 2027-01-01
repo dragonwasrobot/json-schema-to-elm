@@ -7,8 +7,8 @@ defmodule JS2E.Printer.EnumPrinter do
   require Elixir.EEx
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.{PrinterResult, Utils}
-  alias Types.{EnumType, SchemaDefinition}
+  alias Printer.{Context, PrinterResult, Utils}
+  alias Types.EnumType
   alias Utils.{Indentation, Naming}
 
   @templates_location Application.compile_env(:js2e, :templates_location)
@@ -19,25 +19,16 @@ defmodule JS2E.Printer.EnumPrinter do
   EEx.function_from_file(:defp, :type_template, @type_location, [:sum_type])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_type(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_type(
         %EnumType{name: name, path: _path, type: type, values: values},
-        _schema_def,
-        _schema_dict,
-        _module_name
+        _context
       ) do
     clauses =
       values
       |> Enum.map(&create_elm_value(&1, type))
 
-    name =
-      name
-      |> Naming.normalize_identifier(:upcase)
+    name = name |> Naming.normalize_identifier(:upcase)
 
     %{name: name, clauses: {:anonymous, clauses}}
     |> type_template()
@@ -50,17 +41,10 @@ defmodule JS2E.Printer.EnumPrinter do
   EEx.function_from_file(:defp, :decoder_template, @decoder_location, [:enum_decoder])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_decoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_decoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_decoder(
         %EnumType{name: name, path: _path, type: type, values: values},
-        _schema_def,
-        _schema_dict,
-        _module_name
+        _context
       ) do
     decoder_name = "#{Naming.normalize_identifier(name, :downcase)}Decoder"
     decoder_type = Naming.upcase_first(name)
@@ -124,17 +108,10 @@ defmodule JS2E.Printer.EnumPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_encoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_encoder(
         %EnumType{name: name, path: _path, type: type, values: values},
-        _schema_def,
-        _schema_dict,
-        _module_name
+        _context
       ) do
     argument_type = Naming.normalize_identifier(name, :upcase)
     encoder_name = "encode#{argument_type}"
@@ -201,19 +178,12 @@ defmodule JS2E.Printer.EnumPrinter do
   EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [:sum_fuzzer])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_fuzzer(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_fuzzer(
         %EnumType{name: name, path: _path, type: _type, values: values},
-        schema_def,
-        _schema_dict,
-        _module_name
+        context
       ) do
-    type_name = Naming.create_root_name(name, schema_def)
+    type_name = Naming.create_root_name(name, context.schema_def)
     argument_name = Naming.normalize_identifier(type_name, :downcase)
     decoder_name = "#{Naming.normalize_identifier(type_name, :downcase)}Decoder"
     encoder_name = "encode#{Naming.normalize_identifier(type_name, :upcase)}"

@@ -6,7 +6,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
 
   alias JS2E.Printer
   alias JsonSchema.{Resolver, Types}
-  alias Printer.{PrinterError, Utils}
+  alias Printer.{Context, PrinterError, Utils}
   alias Types.{ArrayType, ObjectType, PrimitiveType, SchemaDefinition}
   alias Utils.{CommonOperations, Naming}
 
@@ -30,28 +30,18 @@ defmodule JS2E.Printer.Utils.ElmTypes do
           Types.typeDefinition(),
           SchemaDefinition.t(),
           URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) ::
           {:ok, [named_field()]}
           | {:error, PrinterError.t()}
-  def create_fields(
-        property_name,
-        resolved_type,
-        resolved_schema,
-        parent,
-        context_schema,
-        schema_dict,
-        module_name
-      ) do
+  def create_fields(property_name, resolved_type, resolved_schema, parent, context) do
     if resolved_type.name == :anonymous do
       do_create_fields(
         resolved_type,
         resolved_schema,
         parent,
-        context_schema,
-        schema_dict
+        context.schema_def,
+        context.schema_dict
       )
     else
       do_create_field(
@@ -59,9 +49,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
         resolved_type,
         resolved_schema,
         parent,
-        context_schema,
-        schema_dict,
-        module_name
+        context
       )
     end
   end
@@ -119,7 +107,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
         end
 
       _ ->
-        # TODO: Other cases?
+        # Any other cases?
         {:ok, []}
     end
   end
@@ -129,25 +117,19 @@ defmodule JS2E.Printer.Utils.ElmTypes do
           Types.typeDefinition(),
           SchemaDefinition.t(),
           URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, [named_field()]} | {:error, PrinterError.t()}
-  def do_create_field(
-        property_name,
-        resolved_type,
-        resolved_schema,
-        parent,
-        context_schema,
-        schema_dict,
-        module_name
-      ) do
+  def do_create_field(property_name, resolved_type, resolved_schema, parent, %Context{
+        schema_def: schema_def,
+        schema_dict: schema_dict,
+        module_name: module_name
+      }) do
     case resolved_type do
       %ArrayType{} ->
         case Resolver.resolve_type(
                resolved_type.items,
                parent,
-               context_schema,
+               schema_def,
                schema_dict
              ) do
           {:ok, {items_type, _items_schema}} ->
@@ -171,7 +153,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
                     property_name,
                     type_name,
                     resolved_schema,
-                    context_schema,
+                    schema_def,
                     module_name
                   )
 
@@ -194,7 +176,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
             property_name,
             type_name,
             resolved_schema,
-            context_schema,
+            schema_def,
             module_name
           )
 

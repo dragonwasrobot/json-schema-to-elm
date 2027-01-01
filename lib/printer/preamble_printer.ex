@@ -6,7 +6,7 @@ defmodule JS2E.Printer.PreamblePrinter do
   require Elixir.{EEx, Logger}
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.{PrinterResult, Utils}
+  alias Printer.{Context, PrinterResult, Utils}
   alias Types.{SchemaDefinition, TypeReference}
   alias Utils.Naming
 
@@ -24,27 +24,18 @@ defmodule JS2E.Printer.PreamblePrinter do
     :imports
   ])
 
-  @spec print_preamble(
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_preamble(
-        %SchemaDefinition{
-          id: _id,
-          title: title,
-          description: description,
-          types: _type_dict
-        } = schema_def,
-        schema_dict,
-        module_name
-      ) do
+  @spec print_preamble(Context.t()) :: PrinterResult.t()
+  def print_preamble(%Context{
+        schema_def: schema_def,
+        schema_dict: schema_dict,
+        module_name: module_name
+      }) do
     imports = create_imports(schema_def, schema_dict)
-    file_name = Naming.normalize_identifier(title, :upcase)
+    file_name = Naming.normalize_identifier(schema_def.title, :upcase)
 
     module_name
     |> create_prefix()
-    |> preamble_template(file_name, description, imports)
+    |> preamble_template(file_name, schema_def.description, imports)
     |> PrinterResult.new()
   end
 
@@ -65,27 +56,18 @@ defmodule JS2E.Printer.PreamblePrinter do
     ]
   )
 
-  @spec print_tests_preamble(
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_tests_preamble(
-        %SchemaDefinition{
-          id: _id,
-          title: title,
-          description: description,
-          types: _type_dict
-        } = schema_def,
-        schema_dict,
-        module_name
-      ) do
+  @spec print_tests_preamble(Context.t()) :: PrinterResult.t()
+  def print_tests_preamble(%Context{
+        schema_def: schema_def,
+        schema_dict: schema_dict,
+        module_name: module_name
+      }) do
     imports = create_imports(schema_def, schema_dict)
-    file_name = Naming.normalize_identifier(title, :upcase)
+    file_name = Naming.normalize_identifier(schema_def.title, :upcase)
 
     module_name
     |> create_prefix()
-    |> tests_preamble_template(file_name, description, imports)
+    |> tests_preamble_template(file_name, schema_def.description, imports)
     |> PrinterResult.new()
   end
 

@@ -3,15 +3,15 @@ defmodule JS2ETest.Printer.ArrayPrinter do
 
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.ArrayPrinter
+  alias Printer.{ArrayPrinter, Context}
   alias Types.{ArrayType, EnumType, PrimitiveType, SchemaDefinition}
+
+  # TESTS
 
   # Array with primitive type
 
   test "print array primitive type" do
-    result =
-      array_type_primitive()
-      |> ArrayPrinter.print_type(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_type(array_type_primitive(), context())
 
     expected_array_type_program = ""
     array_type_program = result.printed_schema
@@ -20,9 +20,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   end
 
   test "print array primitive decoder" do
-    result =
-      array_type_primitive()
-      |> ArrayPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_decoder(array_type_primitive(), context())
 
     expected_array_decoder_program = """
     namesDecoder : Decoder (List String)
@@ -36,9 +34,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   end
 
   test "print array primitive encoder" do
-    result =
-      array_type_primitive()
-      |> ArrayPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_encoder(array_type_primitive(), context())
 
     expected_array_encoder_program = """
     encodeNames : List String -> Value
@@ -53,9 +49,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   end
 
   test "print array primitive fuzzer" do
-    result =
-      array_type_primitive()
-      |> ArrayPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_fuzzer(array_type_primitive(), context())
 
     expected_array_fuzzer = """
     namesFuzzer : Fuzzer (List String)
@@ -81,9 +75,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   # Array with enum type
 
   test "print array object type" do
-    result =
-      array_type_object()
-      |> ArrayPrinter.print_type(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_type(array_type_object(), context())
 
     expected_array_type_program = ""
     array_type_program = result.printed_schema
@@ -92,9 +84,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   end
 
   test "print array object decoder" do
-    result =
-      array_type_object()
-      |> ArrayPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_decoder(array_type_object(), context())
 
     expected_array_decoder_program = """
     colorsDecoder : Decoder (List Color)
@@ -108,9 +98,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   end
 
   test "print array object encoder" do
-    result =
-      array_type_object()
-      |> ArrayPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_encoder(array_type_object(), context())
 
     expected_array_encoder_program = """
     encodeColors : List Color -> Value
@@ -125,9 +113,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
   end
 
   test "print array object fuzzer" do
-    result =
-      array_type_object()
-      |> ArrayPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = ArrayPrinter.print_fuzzer(array_type_object(), context())
 
     expected_array_fuzzer = """
     colorsFuzzer : Fuzzer (List Color)
@@ -150,7 +136,7 @@ defmodule JS2ETest.Printer.ArrayPrinter do
     assert array_fuzzer == expected_array_fuzzer
   end
 
-  defp module_name, do: "Domain"
+  # FIXTURES
 
   defp array_type_primitive do
     %ArrayType{
@@ -165,16 +151,6 @@ defmodule JS2ETest.Printer.ArrayPrinter do
       name: "colors",
       path: URI.parse("#/colors"),
       items: URI.parse("#/colors/items")
-    }
-  end
-
-  defp schema_def do
-    %SchemaDefinition{
-      description: "Test schema",
-      id: URI.parse("http://example.com/test.json"),
-      file_path: "test.json",
-      title: "Test",
-      types: type_dict()
     }
   end
 
@@ -194,5 +170,17 @@ defmodule JS2ETest.Printer.ArrayPrinter do
         values: ["none", "green", "yellow", "red"]
       }
     }
+  end
+
+  defp context do
+    schema_def = %SchemaDefinition{
+      description: "Test schema",
+      id: URI.parse("http://example.com/test.json"),
+      file_path: "test.json",
+      title: "Test",
+      types: type_dict()
+    }
+
+    Context.new(schema_def, %{}, "Domain")
   end
 end

@@ -3,13 +3,13 @@ defmodule JS2ETest.Printer.TuplePrinter do
 
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.TuplePrinter
+  alias Printer.{Context, TuplePrinter}
   alias Types.{ObjectType, SchemaDefinition, TupleType, TypeReference}
 
+  # TESTS
+
   test "print 'tuple' type value" do
-    result =
-      tuple_type()
-      |> TuplePrinter.print_type(schema_def(), %{}, module_name())
+    result = TuplePrinter.print_type(tuple_type(), context())
 
     expected_tuple_type_program = """
     type alias ShapePair =
@@ -24,9 +24,7 @@ defmodule JS2ETest.Printer.TuplePrinter do
   end
 
   test "print 'tuple' decoder" do
-    result =
-      tuple_type()
-      |> TuplePrinter.print_decoder(schema_def(), %{}, module_name())
+    result = TuplePrinter.print_decoder(tuple_type(), context())
 
     expected_tuple_decoder_program = """
     shapePairDecoder : Decoder ShapePair
@@ -42,9 +40,7 @@ defmodule JS2ETest.Printer.TuplePrinter do
   end
 
   test "print 'tuple' encoder" do
-    result =
-      tuple_type()
-      |> TuplePrinter.print_encoder(schema_def(), %{}, module_name())
+    result = TuplePrinter.print_encoder(tuple_type(), context())
 
     expected_tuple_encoder_program = """
     encodeShapePair : ShapePair -> Value
@@ -61,9 +57,7 @@ defmodule JS2ETest.Printer.TuplePrinter do
   end
 
   test "print tuple fuzzer" do
-    result =
-      tuple_type()
-      |> TuplePrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = TuplePrinter.print_fuzzer(tuple_type(), context())
 
     expected_tuple_fuzzer = """
     shapePairFuzzer : Fuzzer ShapePair
@@ -89,7 +83,7 @@ defmodule JS2ETest.Printer.TuplePrinter do
     assert tuple_fuzzer == expected_tuple_fuzzer
   end
 
-  defp module_name, do: "Domain"
+  # FIXTURES
 
   defp tuple_type,
     do: %TupleType{
@@ -99,15 +93,6 @@ defmodule JS2ETest.Printer.TuplePrinter do
         URI.parse("#/shapePair/0"),
         URI.parse("#/shapePair/1")
       ]
-    }
-
-  defp schema_def,
-    do: %SchemaDefinition{
-      description: "Test schema",
-      id: URI.parse("http://example.com/test.json"),
-      file_path: "test.json",
-      title: "Test",
-      types: type_dict()
     }
 
   defp type_dict,
@@ -141,4 +126,16 @@ defmodule JS2ETest.Printer.TuplePrinter do
         pattern_properties: %{}
       }
     }
+
+  defp context do
+    schema_def = %SchemaDefinition{
+      description: "Test schema",
+      id: URI.parse("http://example.com/test.json"),
+      file_path: "test.json",
+      title: "Test",
+      types: type_dict()
+    }
+
+    Context.new(schema_def, %{}, "Domain")
+  end
 end
