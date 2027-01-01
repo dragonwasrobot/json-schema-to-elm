@@ -8,8 +8,8 @@ defmodule JS2E.Printer.AnyOfPrinter do
   alias JS2E.Printer
   alias JsonSchema.{Parser, Resolver, Types}
   alias Parser.ParserError
-  alias Printer.{PrinterError, PrinterResult, Utils}
-  alias Types.{AnyOfType, SchemaDefinition}
+  alias Printer.{Context, PrinterError, PrinterResult, Utils}
+  alias Types.AnyOfType
 
   alias Utils.{
     CommonOperations,
@@ -31,31 +31,15 @@ defmodule JS2E.Printer.AnyOfPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_type(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_type(
-        %AnyOfType{name: name, path: path, types: types},
-        schema_def,
-        schema_dict,
-        module_name
-      ) do
+  @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_type(%AnyOfType{name: name, path: path, types: types}, context) do
     normalized_name = Naming.normalize_identifier(name, :downcase)
     type_name = Naming.upcase_first(normalized_name)
 
     {type_fields, errors} =
       types
       |> Enum.reduce({[], []}, fn type, {acc_type_fields, acc_errors} ->
-        case create_type_fields(
-               type,
-               path,
-               schema_def,
-               schema_dict,
-               module_name
-             ) do
+        case create_type_fields(type, path, context) do
           {:ok, type_fields} ->
             {type_fields ++ acc_type_fields, acc_errors}
 
@@ -71,32 +55,14 @@ defmodule JS2E.Printer.AnyOfPrinter do
     |> PrinterResult.new(errors)
   end
 
-  @spec create_type_fields(
-          URI.t(),
-          URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: {:ok, [ElmTypes.named_field()]} | {:error, PrinterError.t() | ParserError.t()}
-  defp create_type_fields(
-         type_path,
-         parent,
-         schema_def,
-         schema_dict,
-         module_name
-       ) do
+  @spec create_type_fields(URI.t(), URI.t(), Context.t()) ::
+          {:ok, [ElmTypes.named_field()]}
+          | {:error, PrinterError.t() | ParserError.t()}
+  defp create_type_fields(type_path, parent, context) do
     with {:ok, {resolved_type, resolved_schema}} <-
-           Resolver.resolve_type(type_path, parent, schema_def, schema_dict),
+           Resolver.resolve_type(type_path, parent, context.schema_def, context.schema_dict),
          {:ok, type_fields} <-
-           ElmTypes.create_fields(
-             :anonymous,
-             resolved_type,
-             resolved_schema,
-             parent,
-             schema_def,
-             schema_dict,
-             module_name
-           ) do
+           ElmTypes.create_fields(:anonymous, resolved_type, resolved_schema, parent, context) do
       type_fields = type_fields |> Enum.map(&make_optional(&1))
 
       {:ok, type_fields}
@@ -119,21 +85,11 @@ defmodule JS2E.Printer.AnyOfPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_decoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_decoder(
-        %AnyOfType{name: name, path: path, types: type_paths},
-        schema_def,
-        schema_dict,
-        module_name
-      ) do
+  @spec print_decoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_decoder(%AnyOfType{name: name, path: path, types: type_paths}, context) do
     {decoder_clauses, errors} =
       type_paths
-      |> Enum.map(&create_decoder_property(&1, path, schema_def, schema_dict, module_name))
+      |> Enum.map(&create_decoder_property(&1, path, context))
       |> CommonOperations.split_ok_and_errors()
 
     normalized_name = Naming.normalize_identifier(name, :downcase)
@@ -150,34 +106,14 @@ defmodule JS2E.Printer.AnyOfPrinter do
     |> PrinterResult.new(errors)
   end
 
-  @spec create_decoder_property(
-          URI.t(),
-          URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) ::
+  @spec create_decoder_property(URI.t(), URI.t(), Context.t()) ::
           {:ok, [ElmDecoders.named_product_clause()]}
           | {:error, PrinterError.t() | ParserError.t()}
-  defp create_decoder_property(
-         type_path,
-         parent,
-         schema_def,
-         schema_dict,
-         module_name
-       ) do
+  defp create_decoder_property(type_path, parent, context) do
     with {:ok, {resolved_type, resolved_schema_def}} <-
-           Resolver.resolve_type(type_path, parent, schema_def, schema_dict),
+           Resolver.resolve_type(type_path, parent, context.schema_def, context.schema_dict),
          {:ok, decoder_clauses} <-
-           ElmDecoders.create_clauses(
-             :anonymous,
-             resolved_type,
-             resolved_schema_def,
-             [],
-             schema_def,
-             schema_dict,
-             module_name
-           ) do
+           ElmDecoders.create_clauses(:anonymous, resolved_type, resolved_schema_def, [], context) do
       decoder_clauses =
         decoder_clauses
         |> Enum.map(fn clause ->
@@ -211,21 +147,11 @@ defmodule JS2E.Printer.AnyOfPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_encoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_encoder(
-        %AnyOfType{name: name, path: path, types: type_paths},
-        schema_def,
-        schema_dict,
-        module_name
-      ) do
+  @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_encoder(%AnyOfType{name: name, path: path, types: type_paths}, context) do
     {encoder_properties, errors} =
       type_paths
-      |> Enum.map(&create_encoder_property(&1, path, schema_def, schema_dict, module_name))
+      |> Enum.map(&create_encoder_property(&1, path, context))
       |> List.flatten()
       |> CommonOperations.split_ok_and_errors()
 
@@ -244,23 +170,23 @@ defmodule JS2E.Printer.AnyOfPrinter do
     |> PrinterResult.new(errors)
   end
 
-  @spec create_encoder_property(
-          Types.typeIdentifier(),
-          URI.t(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: {:ok, ElmEncoders.product_encoder()} | {:error, PrinterError.t() | ParserError.t()}
+  @spec create_encoder_property(Types.typeIdentifier(), URI.t(), Context.t()) ::
+          {:ok, ElmEncoders.product_encoder()}
+          | {:error, PrinterError.t() | ParserError.t()}
   defp create_encoder_property(
          type_path,
          parent,
-         schema_def,
-         schema_dict,
-         module_name
+         %Context{schema_def: schema_def, schema_dict: schema_dict, module_name: module_name}
        ) do
     case Resolver.resolve_type(type_path, parent, schema_def, schema_dict) do
       {:ok, {resolved_type, resolved_schema}} ->
-        to_encoder_property(resolved_type, resolved_schema, schema_dict, module_name)
+        context = %Context{
+          schema_def: resolved_schema,
+          schema_dict: schema_dict,
+          module_name: module_name
+        }
+
+        to_encoder_property(resolved_type, context)
 
       {:error, error} ->
         {:error, error}
@@ -269,15 +195,11 @@ defmodule JS2E.Printer.AnyOfPrinter do
 
   @spec to_encoder_property(
           Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: [{:ok, ElmEncoders.product_encoder()} | {:error, PrinterError.t()}]
   defp to_encoder_property(
          type_def,
-         schema_def,
-         schema_dict,
-         module_name
+         %Context{schema_def: schema_def, schema_dict: schema_dict, module_name: module_name}
        ) do
     type_def.properties
     |> Enum.map(fn {child_name, child_path} ->
@@ -321,19 +243,9 @@ defmodule JS2E.Printer.AnyOfPrinter do
   EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [:product_fuzzer])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_fuzzer(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_fuzzer(
-        %AnyOfType{name: name, path: path, types: type_paths},
-        schema_def,
-        schema_dict,
-        module_name
-      ) do
-    type_name = Naming.create_root_name(name, schema_def)
+  @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_fuzzer(%AnyOfType{name: name, path: path, types: type_paths}, context) do
+    type_name = Naming.create_root_name(name, context.schema_def)
     argument_name = Naming.normalize_identifier(type_name, :downcase)
     decoder_name = "#{Naming.normalize_identifier(type_name, :downcase)}Decoder"
     encoder_name = "encode#{Naming.normalize_identifier(type_name, :upcase)}"
@@ -341,15 +253,7 @@ defmodule JS2E.Printer.AnyOfPrinter do
 
     {field_fuzzers, errors} =
       type_paths
-      |> Enum.map(
-        &create_property_fuzzer(
-          &1,
-          path,
-          schema_def,
-          schema_dict,
-          module_name
-        )
-      )
+      |> Enum.map(&create_property_fuzzer(&1, path, context))
       |> CommonOperations.split_ok_and_errors()
 
     field_fuzzers = field_fuzzers |> List.flatten() |> Enum.sort_by(& &1.field_name)
@@ -369,32 +273,22 @@ defmodule JS2E.Printer.AnyOfPrinter do
   @spec create_property_fuzzer(
           Types.typeIdentifier(),
           Types.typeIdentifier(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, ElmFuzzers.field_fuzzer()} | {:error, PrinterError.t() | ParserError.t()}
-  defp create_property_fuzzer(
-         type_path,
-         parent,
-         schema_def,
-         schema_dict,
-         module_name
-       ) do
+  defp create_property_fuzzer(type_path, parent, context) do
     with {:ok, {resolved_type, resolved_schema}} <-
            Resolver.resolve_type(
              type_path,
              parent,
-             schema_def,
-             schema_dict
+             context.schema_def,
+             context.schema_dict
            ),
          {:ok, fuzzers} <-
            ElmFuzzers.create_fuzzer_names(
              resolved_type.name,
              resolved_type,
              resolved_schema,
-             schema_def,
-             schema_dict,
-             module_name
+             context
            ) do
       fuzzers =
         fuzzers

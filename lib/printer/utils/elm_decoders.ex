@@ -1,12 +1,12 @@
 defmodule JS2E.Printer.Utils.ElmDecoders do
-  @moduledoc ~S"""
+  @moduledoc """
   Module containing common utility functions for outputting
   Elm decoder definitions.
   """
 
   alias JS2E.Printer
   alias JsonSchema.{Resolver, Types}
-  alias Printer.{PrinterError, Utils}
+  alias Printer.{Context, PrinterError, Utils}
   alias Types.{ObjectType, PrimitiveType, SchemaDefinition}
   alias Utils.{CommonOperations, Naming}
 
@@ -67,57 +67,29 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
           Types.typeDefinition(),
           SchemaDefinition.t(),
           [String.t()],
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, [named_product_clause()]} | {:error, PrinterError.t()}
   def create_clauses(
         property_name,
         resolved_type,
         resolved_schema,
         required,
-        context_schema,
-        schema_dict,
-        module_name
+        context
       ) do
     if resolved_type.name == :anonymous do
-      do_create_clauses(
-        resolved_type,
-        resolved_schema,
-        required,
-        context_schema,
-        schema_dict,
-        module_name
-      )
+      do_create_clauses(resolved_type, resolved_schema, required, context)
     else
-      do_create_clause(
-        property_name,
-        resolved_type,
-        resolved_schema,
-        required,
-        context_schema,
-        schema_dict,
-        module_name
-      )
+      do_create_clause(property_name, resolved_type, resolved_schema, required, context)
     end
   end
 
-  @spec do_create_clauses(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          [String.t()],
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: {:ok, [named_product_clause()]} | {:error, PrinterError.t()}
-  def do_create_clauses(
-        resolved_type,
-        _resolved_schema,
-        _required,
-        context_schema,
-        schema_dict,
-        _module_name
-      ) do
+  @spec do_create_clauses(Types.typeDefinition(), SchemaDefinition.t(), [String.t()], Context.t()) ::
+          {:ok, [named_product_clause()]}
+          | {:error, PrinterError.t()}
+  def do_create_clauses(resolved_type, _resolved_schema, _required, %Context{
+        schema_def: schema_def,
+        schema_dict: schema_dict
+      }) do
     case resolved_type do
       %ObjectType{} ->
         {decoder_names, errors} =
@@ -126,7 +98,7 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
             case Resolver.resolve_type(
                    path,
                    resolved_type.path,
-                   context_schema,
+                   schema_def,
                    schema_dict
                  ) do
               {:ok, {property_type, _property_schema}} ->
@@ -172,18 +144,14 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
           Types.typeDefinition(),
           SchemaDefinition.t(),
           [String.t()],
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: {:ok, [named_product_clause()]} | {:error, PrinterError.t()}
   def do_create_clause(
         maybe_property_name,
         resolved_type,
         resolved_schema,
         required,
-        context_schema,
-        _schema_dict,
-        module_name
+        %Context{schema_def: schema_def, module_name: module_name}
       ) do
     property_name =
       if maybe_property_name != :anonymous do
@@ -227,12 +195,7 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
           end
 
         decoder_name =
-          decoder_name
-          |> check_qualified_name(
-            resolved_schema,
-            context_schema,
-            module_name
-          )
+          check_qualified_name(decoder_name, resolved_schema, schema_def, module_name)
 
         {:ok,
          [
@@ -245,8 +208,12 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
     end
   end
 
-  @spec check_qualified_name(String.t(), SchemaDefinition.t(), SchemaDefinition.t(), String.t()) ::
+  @spec check_qualified_name(
+          String.t(),
+          SchemaDefinition.t(),
+          SchemaDefinition.t(),
           String.t()
+        ) :: String.t()
   defp check_qualified_name(decoder_name, resolved_schema, context_schema, module_name) do
     if resolved_schema.id != context_schema.id do
       Naming.qualify_name(
@@ -259,7 +226,7 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
     end
   end
 
-  @doc ~S"""
+  @doc """
   Converts a primitive value type into the corresponding Elm decoder.
 
   ## Examples

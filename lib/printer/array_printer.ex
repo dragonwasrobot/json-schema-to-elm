@@ -5,12 +5,12 @@ defmodule JS2E.Printer.ArrayPrinter do
   """
 
   require Elixir.EEx
+
   alias JS2E.Printer
   alias JsonSchema.{Parser, Resolver, Types}
   alias Parser.ParserError
-  alias Printer.{PrinterError, PrinterResult, Utils}
-
-  alias Types.{ArrayType, PrimitiveType, SchemaDefinition}
+  alias Printer.{Context, PrinterError, PrinterResult, Utils}
+  alias Types.{ArrayType, PrimitiveType}
 
   alias Utils.{
     ElmDecoders,
@@ -25,17 +25,10 @@ defmodule JS2E.Printer.ArrayPrinter do
   # Type
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_type(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_type(
         %ArrayType{name: _name, path: _path, items: _items_path},
-        _schema_def,
-        _schema_dict,
-        _module_name
+        _context
       ) do
     PrinterResult.new("")
   end
@@ -48,17 +41,10 @@ defmodule JS2E.Printer.ArrayPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_decoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_decoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_decoder(
         %ArrayType{name: name, path: path, items: items_path},
-        schema_def,
-        schema_dict,
-        _module_name
+        %Context{schema_def: schema_def, schema_dict: schema_dict}
       ) do
     with {:ok, {items_type, _resolved_schema_def}} <-
            Resolver.resolve_type(items_path, path, schema_def, schema_dict),
@@ -126,15 +112,11 @@ defmodule JS2E.Printer.ArrayPrinter do
   @impl JS2E.Printer.PrinterBehaviour
   @spec print_encoder(
           Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
+          Context.t()
         ) :: PrinterResult.t()
   def print_encoder(
         %ArrayType{name: name, path: path, items: items_path},
-        schema_def,
-        schema_dict,
-        _module_name
+        %Context{schema_def: schema_def, schema_dict: schema_dict}
       ) do
     with {:ok, {items_type, _resolved_schema_def}} <-
            Resolver.resolve_type(items_path, path, schema_def, schema_dict),
@@ -183,17 +165,10 @@ defmodule JS2E.Printer.ArrayPrinter do
   ])
 
   @impl JS2E.Printer.PrinterBehaviour
-  @spec print_fuzzer(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
+  @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
   def print_fuzzer(
         %ArrayType{name: name, path: path, items: items_path},
-        schema_def,
-        schema_dict,
-        _module_name
+        %Context{schema_def: schema_def, schema_dict: schema_dict}
       ) do
     with {:ok, {items_type, _resolved_schema_def}} <-
            Resolver.resolve_type(items_path, path, schema_def, schema_dict),

@@ -3,13 +3,11 @@ defmodule JS2ETest.Printer.EnumPrinter do
 
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.EnumPrinter
+  alias Printer.{Context, EnumPrinter}
   alias Types.{EnumType, SchemaDefinition}
 
   test "print enum type with string values" do
-    result =
-      enum_type_with_strings()
-      |> EnumPrinter.print_type(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_type(enum_type_with_strings(), context())
 
     expected_enum_type_program = """
     type Color
@@ -25,9 +23,7 @@ defmodule JS2ETest.Printer.EnumPrinter do
   end
 
   test "print enum type with number values" do
-    result =
-      enum_type_with_numbers()
-      |> EnumPrinter.print_type(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_type(enum_type_with_numbers(), context())
 
     expected_enum_type_program = """
     type Temperature
@@ -43,9 +39,7 @@ defmodule JS2ETest.Printer.EnumPrinter do
   end
 
   test "print enum decoder with string values" do
-    result =
-      enum_type_with_strings()
-      |> EnumPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_decoder(enum_type_with_strings(), context())
 
     expected_enum_decoder_program = """
     colorDecoder : Decoder Color
@@ -78,9 +72,7 @@ defmodule JS2ETest.Printer.EnumPrinter do
   end
 
   test "print enum decoder with number values" do
-    result =
-      enum_type_with_numbers()
-      |> EnumPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_decoder(enum_type_with_numbers(), context())
 
     expected_enum_decoder_program = """
     temperatureDecoder : Decoder Temperature
@@ -113,9 +105,7 @@ defmodule JS2ETest.Printer.EnumPrinter do
   end
 
   test "print enum encoder with string values" do
-    result =
-      enum_type_with_strings()
-      |> EnumPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_encoder(enum_type_with_strings(), context())
 
     expected_enum_encoder_program = """
     encodeColor : Color -> Value
@@ -145,9 +135,7 @@ defmodule JS2ETest.Printer.EnumPrinter do
   end
 
   test "print enum encoder with number values" do
-    result =
-      enum_type_with_numbers()
-      |> EnumPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_encoder(enum_type_with_numbers(), context())
 
     expected_enum_encoder_program = """
     encodeTemperature : Temperature -> Value
@@ -177,9 +165,7 @@ defmodule JS2ETest.Printer.EnumPrinter do
   end
 
   test "print enum fuzzer with string values" do
-    result =
-      enum_type_with_strings()
-      |> EnumPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = EnumPrinter.print_fuzzer(enum_type_with_strings(), context())
 
     expected_enum_fuzzer_program = """
     colorFuzzer : Fuzzer Color
@@ -207,8 +193,6 @@ defmodule JS2ETest.Printer.EnumPrinter do
     assert enum_fuzzer_program == expected_enum_fuzzer_program
   end
 
-  defp module_name, do: "Domain"
-
   defp enum_type_with_strings,
     do: %EnumType{
       name: "color",
@@ -225,12 +209,15 @@ defmodule JS2ETest.Printer.EnumPrinter do
       values: [-0.618, 1.618, 3.14, 7.73]
     }
 
-  defp schema_def,
-    do: %SchemaDefinition{
+  defp context do
+    schema_def = %SchemaDefinition{
       description: "Test schema",
       id: URI.parse("http://example.com/test.json"),
       file_path: "test.json",
       title: "Test",
       types: %{}
     }
+
+    Context.new(schema_def, %{}, "Domain")
+  end
 end

@@ -3,13 +3,11 @@ defmodule JS2ETest.Printer.OneOfPrinter do
 
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.OneOfPrinter
+  alias Printer.{Context, OneOfPrinter}
   alias Types.{ObjectType, OneOfType, SchemaDefinition, TypeReference}
 
   test "print 'one of' type value" do
-    result =
-      one_of_type()
-      |> OneOfPrinter.print_type(schema_def(), %{}, module_name())
+    result = OneOfPrinter.print_type(one_of_type(), context())
 
     expected_one_of_type_program = """
     type Shape
@@ -23,9 +21,7 @@ defmodule JS2ETest.Printer.OneOfPrinter do
   end
 
   test "print 'one of' decoder" do
-    result =
-      one_of_type()
-      |> OneOfPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = OneOfPrinter.print_decoder(one_of_type(), context())
 
     expected_one_of_decoder_program = """
     shapeDecoder : Decoder Shape
@@ -41,9 +37,7 @@ defmodule JS2ETest.Printer.OneOfPrinter do
   end
 
   test "print 'one of' encoder" do
-    result =
-      one_of_type()
-      |> OneOfPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = OneOfPrinter.print_encoder(one_of_type(), context())
 
     expected_one_of_encoder_program = """
     encodeShape : Shape -> Value
@@ -62,9 +56,7 @@ defmodule JS2ETest.Printer.OneOfPrinter do
   end
 
   test "print 'one of' fuzzer" do
-    result =
-      one_of_type()
-      |> OneOfPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = OneOfPrinter.print_fuzzer(one_of_type(), context())
 
     expected_one_of_fuzzer_program = """
     shapeFuzzer : Fuzzer Shape
@@ -90,7 +82,7 @@ defmodule JS2ETest.Printer.OneOfPrinter do
     assert one_of_fuzzer_program == expected_one_of_fuzzer_program
   end
 
-  defp module_name, do: "Domain"
+  # FIXTURES
 
   defp one_of_type,
     do: %OneOfType{
@@ -100,15 +92,6 @@ defmodule JS2ETest.Printer.OneOfPrinter do
         URI.parse("#/shape/oneOf/0"),
         URI.parse("#/shape/oneOf/1")
       ]
-    }
-
-  defp schema_def,
-    do: %SchemaDefinition{
-      description: "Test schema",
-      id: URI.parse("http://example.com/test.json"),
-      file_path: "test.json",
-      title: "Test",
-      types: type_dict()
     }
 
   defp type_dict,
@@ -142,4 +125,16 @@ defmodule JS2ETest.Printer.OneOfPrinter do
         pattern_properties: %{}
       }
     }
+
+  defp context do
+    schema_def = %SchemaDefinition{
+      description: "Test schema",
+      id: URI.parse("http://example.com/test.json"),
+      file_path: "test.json",
+      title: "Test",
+      types: type_dict()
+    }
+
+    Context.new(schema_def, %{}, "Domain")
+  end
 end

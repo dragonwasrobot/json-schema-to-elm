@@ -1,7 +1,7 @@
 defmodule JS2ETest.Printer.AnyOfPrinter do
   use ExUnit.Case
 
-  alias JS2E.Printer.AnyOfPrinter
+  alias JS2E.Printer.{AnyOfPrinter, Context}
 
   alias JsonSchema.Types.{
     AnyOfType,
@@ -12,10 +12,10 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
     TypeReference
   }
 
+  # TESTS
+
   test "print 'any of' type value" do
-    result =
-      any_of_type()
-      |> AnyOfPrinter.print_type(schema_def(), %{}, module_name())
+    result = AnyOfPrinter.print_type(any_of_type(), context())
 
     any_of_type_program = result.printed_schema
 
@@ -31,9 +31,7 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
   end
 
   test "print 'any of' decoder" do
-    result =
-      any_of_type()
-      |> AnyOfPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = AnyOfPrinter.print_decoder(any_of_type(), context())
 
     expected_any_of_decoder_program = """
     fancyCircleDecoder : Decoder FancyCircle
@@ -50,9 +48,7 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
   end
 
   test "print 'any of' encoder" do
-    result =
-      any_of_type()
-      |> AnyOfPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = AnyOfPrinter.print_encoder(any_of_type(), context())
 
     any_of_encoder_program = result.printed_schema
 
@@ -70,9 +66,7 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
   end
 
   test "print 'any of' fuzzer" do
-    result =
-      any_of_type()
-      |> AnyOfPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = AnyOfPrinter.print_fuzzer(any_of_type(), context())
 
     expected_any_of_fuzzer_program = """
     fancyCircleFuzzer : Fuzzer FancyCircle
@@ -99,7 +93,8 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
     assert any_of_fuzzer_program == expected_any_of_fuzzer_program
   end
 
-  def module_name, do: "Data"
+  # FIXTURES
+
   defp path, do: "#/definitions/fancyCircle"
 
   def any_of_type do
@@ -110,16 +105,6 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
         URI.parse(Path.join(path(), "anyOf/0")),
         URI.parse(Path.join(path(), "anyOf/1"))
       ]
-    }
-  end
-
-  def schema_def do
-    %SchemaDefinition{
-      description: "'anyOf' example schema",
-      id: URI.parse("http://example.com/any_of_example.json"),
-      file_path: "any_of_example.json",
-      title: "AnyOfExample",
-      types: type_dict()
     }
   end
 
@@ -169,5 +154,17 @@ defmodule JS2ETest.Printer.AnyOfPrinter do
         type: :number
       }
     }
+  end
+
+  defp context do
+    schema_def = %SchemaDefinition{
+      description: "Test schema",
+      id: URI.parse("http://example.com/test.json"),
+      file_path: "test.json",
+      title: "Test",
+      types: type_dict()
+    }
+
+    Context.new(schema_def, %{}, "Domain")
   end
 end

@@ -3,13 +3,13 @@ defmodule JS2ETest.Printer.ObjectPrinter do
 
   alias JS2E.Printer
   alias JsonSchema.Types
-  alias Printer.ObjectPrinter
+  alias Printer.{Context, ObjectPrinter}
   alias Types.{ArrayType, EnumType, ObjectType, PrimitiveType, SchemaDefinition}
 
+  # TESTS
+
   test "print object type" do
-    result =
-      object_type()
-      |> ObjectPrinter.print_type(schema_def(), %{}, module_name())
+    result = ObjectPrinter.print_type(object_type(), context())
 
     expected_object_type_program = """
     type alias Circle =
@@ -26,9 +26,7 @@ defmodule JS2ETest.Printer.ObjectPrinter do
   end
 
   test "print object decoder" do
-    result =
-      object_type()
-      |> ObjectPrinter.print_decoder(schema_def(), %{}, module_name())
+    result = ObjectPrinter.print_decoder(object_type(), context())
 
     expected_object_decoder_program = """
     circleDecoder : Decoder Circle
@@ -46,9 +44,7 @@ defmodule JS2ETest.Printer.ObjectPrinter do
   end
 
   test "print object encoder" do
-    result =
-      object_type()
-      |> ObjectPrinter.print_encoder(schema_def(), %{}, module_name())
+    result = ObjectPrinter.print_encoder(object_type(), context())
 
     expected_object_encoder_program = """
     encodeCircle : Circle -> Value
@@ -67,9 +63,7 @@ defmodule JS2ETest.Printer.ObjectPrinter do
   end
 
   test "print object fuzzer" do
-    result =
-      object_type()
-      |> ObjectPrinter.print_fuzzer(schema_def(), %{}, module_name())
+    result = ObjectPrinter.print_fuzzer(object_type(), context())
 
     expected_object_fuzzer = """
     circleFuzzer : Fuzzer Circle
@@ -97,7 +91,21 @@ defmodule JS2ETest.Printer.ObjectPrinter do
     assert object_fuzzer == expected_object_fuzzer
   end
 
-  defp module_name, do: "Domain"
+  # FIXTURES
+
+  defp object_type,
+    do: %ObjectType{
+      name: "circle",
+      path: URI.parse("#"),
+      required: ["color", "radius", "tags"],
+      properties: %{
+        "color" => URI.parse("#/properties/color"),
+        "title" => URI.parse("#/properties/title"),
+        "radius" => URI.parse("#/properties/radius"),
+        "tags" => URI.parse("#/properties/tags")
+      },
+      pattern_properties: %{}
+    }
 
   defp type_dict,
     do: %{
@@ -130,8 +138,8 @@ defmodule JS2ETest.Printer.ObjectPrinter do
       }
     }
 
-  defp schema_def,
-    do: %SchemaDefinition{
+  defp context do
+    schema_def = %SchemaDefinition{
       description: "Test schema",
       id: URI.parse("http://example.com/test.json"),
       file_path: "test.json",
@@ -139,17 +147,6 @@ defmodule JS2ETest.Printer.ObjectPrinter do
       types: type_dict()
     }
 
-  defp object_type,
-    do: %ObjectType{
-      name: "circle",
-      path: URI.parse("#"),
-      required: ["color", "radius", "tags"],
-      properties: %{
-        "color" => URI.parse("#/properties/color"),
-        "title" => URI.parse("#/properties/title"),
-        "radius" => URI.parse("#/properties/radius"),
-        "tags" => URI.parse("#/properties/tags")
-      },
-      pattern_properties: %{}
-    }
+    Context.new(schema_def, %{}, "Domain")
+  end
 end

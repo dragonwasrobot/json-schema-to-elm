@@ -1,5 +1,5 @@
 defmodule JS2E.Printer do
-  @moduledoc ~S"""
+  @moduledoc """
   Prints an intermediate representation of a JSON schema structure into a series
   of elm decoders.
   """
@@ -12,6 +12,7 @@ defmodule JS2E.Printer do
     AllOfPrinter,
     AnyOfPrinter,
     ArrayPrinter,
+    Context,
     EnumPrinter,
     ErrorUtil,
     ObjectPrinter,
@@ -34,7 +35,6 @@ defmodule JS2E.Printer do
     ObjectType,
     OneOfType,
     PrimitiveType,
-    SchemaDefinition,
     TupleType,
     TypeReference,
     UnionType
@@ -97,11 +97,12 @@ defmodule JS2E.Printer do
 
     schema_dict
     |> Enum.reduce(SchemaResult.new(init_file_dict), fn {_id, schema_def}, acc ->
+      context = Context.new(schema_def, schema_dict, module_name)
       file_path = create_file_path(schema_def.title, module_name)
-      result = print_schema(schema_def, schema_dict, module_name)
+      result = print_schema(context)
 
       errors =
-        if length(result.errors) > 0 do
+        if result.errors != [] do
           [{schema_def.file_path, result.errors}]
         else
           []
@@ -113,45 +114,36 @@ defmodule JS2E.Printer do
     end)
   end
 
-  @spec print_schema(SchemaDefinition.t(), Types.schemaDictionary(), String.t()) ::
-          PrinterResult.t()
-  def print_schema(schema_def, schema_dict, module_name) do
-    type_dict = schema_def.types
+  @spec print_schema(Context.t()) :: PrinterResult.t()
+  def print_schema(context) do
+    type_dict = context.schema_def.types
 
     values =
       type_dict
       |> filter_aliases
       |> Enum.sort(&(&1.name < &2.name))
 
-    preamble_result =
-      schema_def
-      |> PreamblePrinter.print_preamble(schema_dict, module_name)
+    preamble_result = PreamblePrinter.print_preamble(context)
 
     types_result =
       merge_results(
         values,
-        schema_def,
-        schema_dict,
-        module_name,
-        &print_type/4
+        context,
+        &print_type/2
       )
 
     decoders_result =
       merge_results(
         values,
-        schema_def,
-        schema_dict,
-        module_name,
-        &print_decoder/4
+        context,
+        &print_decoder/2
       )
 
     encoders_result =
       merge_results(
         values,
-        schema_def,
-        schema_dict,
-        module_name,
-        &print_encoder/4
+        context,
+        &print_encoder/2
       )
 
     printer_result =
@@ -168,11 +160,12 @@ defmodule JS2E.Printer do
   def print_schemas_tests(schema_dict, module_name \\ "") do
     schema_dict
     |> Enum.reduce(SchemaResult.new(%{}), fn {_id, schema_def}, acc ->
+      context = Context.new(schema_def, schema_dict, module_name)
       file_path = create_file_path(schema_def.title, module_name, true)
-      result = print_schema_tests(schema_def, schema_dict, module_name)
+      result = print_schema_tests(context)
 
       errors =
-        if length(result.errors) > 0 do
+        if result.errors != [] do
           [{schema_def.file_path, result.errors}]
         else
           []
@@ -184,13 +177,9 @@ defmodule JS2E.Printer do
     end)
   end
 
-  @spec print_schema_tests(
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_schema_tests(schema_def, schema_dict, module_name) do
-    type_dict = schema_def.types
+  @spec print_schema_tests(Context.t()) :: PrinterResult.t()
+  def print_schema_tests(context) do
+    type_dict = context.schema_def.types
 
     values =
       type_dict
@@ -198,16 +187,13 @@ defmodule JS2E.Printer do
       |> Enum.sort(&(&1.name < &2.name))
 
     tests_preamble_result =
-      schema_def
-      |> PreamblePrinter.print_tests_preamble(schema_dict, module_name)
+      PreamblePrinter.print_tests_preamble(context)
 
     fuzzers_result =
       merge_results(
         values,
-        schema_def,
-        schema_dict,
-        module_name,
-        &print_fuzzer/4
+        context,
+        &print_fuzzer/2
       )
 
     tests_printer_result =
@@ -230,43 +216,34 @@ defmodule JS2E.Printer do
     end)
   end
 
-  @type process_fun ::
-          (Types.typeDefinition(), SchemaDefinition.t(), Types.schemaDictionary(), String.t() ->
-             PrinterResult.t())
+  @type process_fun :: (Types.typeDefinition(), Context.t() -> PrinterResult.t())
 
   @spec merge_results(
           [Types.typeDefinition()],
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t(),
+          Context.t(),
           process_fun
         ) :: PrinterResult.t()
-  defp merge_results(values, schema_def, schema_dict, module_name, process_fun) do
+  defp merge_results(values, context, process_fun) do
     values
-    |> Enum.map(&process_fun.(&1, schema_def, schema_dict, module_name))
+    |> Enum.map(&process_fun.(&1, context))
     |> Enum.reduce(PrinterResult.new(), fn type_result, acc ->
       PrinterResult.merge(acc, type_result)
     end)
   end
 
-  @spec print_type(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_type(type_def, schema_def, schema_dict, module_name) do
+  @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_type(type_def, context) do
     type_printers = [
-      {AllOfType, &AllOfPrinter.print_type/4},
-      {AnyOfType, &AnyOfPrinter.print_type/4},
-      {ArrayType, &ArrayPrinter.print_type/4},
-      {EnumType, &EnumPrinter.print_type/4},
-      {ObjectType, &ObjectPrinter.print_type/4},
-      {OneOfType, &OneOfPrinter.print_type/4},
-      {PrimitiveType, &PrimitivePrinter.print_type/4},
-      {TupleType, &TuplePrinter.print_type/4},
-      {TypeReference, &TypeReferencePrinter.print_type/4},
-      {UnionType, &UnionPrinter.print_type/4}
+      {AllOfType, &AllOfPrinter.print_type/2},
+      {AnyOfType, &AnyOfPrinter.print_type/2},
+      {ArrayType, &ArrayPrinter.print_type/2},
+      {EnumType, &EnumPrinter.print_type/2},
+      {ObjectType, &ObjectPrinter.print_type/2},
+      {OneOfType, &OneOfPrinter.print_type/2},
+      {PrimitiveType, &PrimitivePrinter.print_type/2},
+      {TupleType, &TuplePrinter.print_type/2},
+      {TypeReference, &TypeReferencePrinter.print_type/2},
+      {UnionType, &UnionPrinter.print_type/2}
     ]
 
     type_printer =
@@ -275,31 +252,26 @@ defmodule JS2E.Printer do
 
     if type_printer != nil do
       {_type, printer} = type_printer
-      printer.(type_def, schema_def, schema_dict, module_name)
+      printer.(type_def, context)
     else
       struct_name = get_struct_name(type_def)
       PrinterResult.new("", [ErrorUtil.unknown_type(struct_name)])
     end
   end
 
-  @spec print_decoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_decoder(type_def, schema_def, schema_dict, module_name) do
+  @spec print_decoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_decoder(type_def, context) do
     decoder_printers = [
-      {AllOfType, &AllOfPrinter.print_decoder/4},
-      {AnyOfType, &AnyOfPrinter.print_decoder/4},
-      {ArrayType, &ArrayPrinter.print_decoder/4},
-      {EnumType, &EnumPrinter.print_decoder/4},
-      {ObjectType, &ObjectPrinter.print_decoder/4},
-      {OneOfType, &OneOfPrinter.print_decoder/4},
-      {PrimitiveType, &PrimitivePrinter.print_decoder/4},
-      {TupleType, &TuplePrinter.print_decoder/4},
-      {TypeReference, &TypeReferencePrinter.print_decoder/4},
-      {UnionType, &UnionPrinter.print_decoder/4}
+      {AllOfType, &AllOfPrinter.print_decoder/2},
+      {AnyOfType, &AnyOfPrinter.print_decoder/2},
+      {ArrayType, &ArrayPrinter.print_decoder/2},
+      {EnumType, &EnumPrinter.print_decoder/2},
+      {ObjectType, &ObjectPrinter.print_decoder/2},
+      {OneOfType, &OneOfPrinter.print_decoder/2},
+      {PrimitiveType, &PrimitivePrinter.print_decoder/2},
+      {TupleType, &TuplePrinter.print_decoder/2},
+      {TypeReference, &TypeReferencePrinter.print_decoder/2},
+      {UnionType, &UnionPrinter.print_decoder/2}
     ]
 
     decoder_printer =
@@ -308,31 +280,26 @@ defmodule JS2E.Printer do
 
     if decoder_printer != nil do
       {_type, printer} = decoder_printer
-      printer.(type_def, schema_def, schema_dict, module_name)
+      printer.(type_def, context)
     else
       struct_name = get_struct_name(type_def)
       PrinterResult.new("", [ErrorUtil.unknown_type(struct_name)])
     end
   end
 
-  @spec print_encoder(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_encoder(type_def, schema_def, schema_dict, module_name) do
+  @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_encoder(type_def, context) do
     encoder_printers = [
-      {AllOfType, &AllOfPrinter.print_encoder/4},
-      {AnyOfType, &AnyOfPrinter.print_encoder/4},
-      {ArrayType, &ArrayPrinter.print_encoder/4},
-      {EnumType, &EnumPrinter.print_encoder/4},
-      {ObjectType, &ObjectPrinter.print_encoder/4},
-      {OneOfType, &OneOfPrinter.print_encoder/4},
-      {PrimitiveType, &PrimitivePrinter.print_encoder/4},
-      {TupleType, &TuplePrinter.print_encoder/4},
-      {TypeReference, &TypeReferencePrinter.print_encoder/4},
-      {UnionType, &UnionPrinter.print_encoder/4}
+      {AllOfType, &AllOfPrinter.print_encoder/2},
+      {AnyOfType, &AnyOfPrinter.print_encoder/2},
+      {ArrayType, &ArrayPrinter.print_encoder/2},
+      {EnumType, &EnumPrinter.print_encoder/2},
+      {ObjectType, &ObjectPrinter.print_encoder/2},
+      {OneOfType, &OneOfPrinter.print_encoder/2},
+      {PrimitiveType, &PrimitivePrinter.print_encoder/2},
+      {TupleType, &TuplePrinter.print_encoder/2},
+      {TypeReference, &TypeReferencePrinter.print_encoder/2},
+      {UnionType, &UnionPrinter.print_encoder/2}
     ]
 
     encoder_printer =
@@ -341,31 +308,26 @@ defmodule JS2E.Printer do
 
     if encoder_printer != nil do
       {_type, printer} = encoder_printer
-      printer.(type_def, schema_def, schema_dict, module_name)
+      printer.(type_def, context)
     else
       struct_name = get_struct_name(type_def)
       PrinterResult.new("", [ErrorUtil.unknown_type(struct_name)])
     end
   end
 
-  @spec print_fuzzer(
-          Types.typeDefinition(),
-          SchemaDefinition.t(),
-          Types.schemaDictionary(),
-          String.t()
-        ) :: PrinterResult.t()
-  def print_fuzzer(type_def, schema_def, schema_dict, module_name) do
+  @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
+  def print_fuzzer(type_def, context) do
     fuzzer_printers = [
-      {AllOfType, &AllOfPrinter.print_fuzzer/4},
-      {AnyOfType, &AnyOfPrinter.print_fuzzer/4},
-      {ArrayType, &ArrayPrinter.print_fuzzer/4},
-      {EnumType, &EnumPrinter.print_fuzzer/4},
-      {ObjectType, &ObjectPrinter.print_fuzzer/4},
-      {OneOfType, &OneOfPrinter.print_fuzzer/4},
-      {PrimitiveType, &PrimitivePrinter.print_fuzzer/4},
-      {TupleType, &TuplePrinter.print_fuzzer/4},
-      {TypeReference, &TypeReferencePrinter.print_fuzzer/4},
-      {UnionType, &UnionPrinter.print_fuzzer/4}
+      {AllOfType, &AllOfPrinter.print_fuzzer/2},
+      {AnyOfType, &AnyOfPrinter.print_fuzzer/2},
+      {ArrayType, &ArrayPrinter.print_fuzzer/2},
+      {EnumType, &EnumPrinter.print_fuzzer/2},
+      {ObjectType, &ObjectPrinter.print_fuzzer/2},
+      {OneOfType, &OneOfPrinter.print_fuzzer/2},
+      {PrimitiveType, &PrimitivePrinter.print_fuzzer/2},
+      {TupleType, &TuplePrinter.print_fuzzer/2},
+      {TypeReference, &TypeReferencePrinter.print_fuzzer/2},
+      {UnionType, &UnionPrinter.print_fuzzer/2}
     ]
 
     fuzzer_printer =
@@ -374,7 +336,7 @@ defmodule JS2E.Printer do
 
     if fuzzer_printer != nil do
       {_type, printer} = fuzzer_printer
-      printer.(type_def, schema_def, schema_dict, module_name)
+      printer.(type_def, context)
     else
       struct_name = get_struct_name(type_def)
       PrinterResult.new("", [ErrorUtil.unknown_type(struct_name)])
