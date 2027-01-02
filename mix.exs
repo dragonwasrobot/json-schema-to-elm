@@ -1,7 +1,7 @@
 defmodule JS2E.MixProject do
   use Mix.Project
 
-  @version "2.9.2"
+  @version "2.10.0"
   @elixir_version "~> 1.20"
 
   def project do
