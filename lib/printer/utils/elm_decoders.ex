@@ -86,45 +86,18 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
   @spec do_create_clauses(Types.typeDefinition(), SchemaDefinition.t(), [String.t()], Context.t()) ::
           {:ok, [named_product_clause()]}
           | {:error, PrinterError.t()}
-  def do_create_clauses(resolved_type, _resolved_schema, _required, %Context{
-        schema_def: schema_def,
-        schema_dict: schema_dict
-      }) do
+  def do_create_clauses(
+        resolved_type,
+        _resolved_schema,
+        _required,
+        %Context{schema_def: schema_def, schema_dict: schema_dict}
+      ) do
     case resolved_type do
       %ObjectType{} ->
         {decoder_names, errors} =
           resolved_type.properties
           |> Enum.map(fn {name, path} ->
-            case Resolver.resolve_type(
-                   path,
-                   resolved_type.path,
-                   schema_def,
-                   schema_dict
-                 ) do
-              {:ok, {property_type, _property_schema}} ->
-                case property_type do
-                  %PrimitiveType{} ->
-                    decoder_name = determine_primitive_type_decoder(property_type.type)
-
-                    {:ok,
-                     %{
-                       option: :required,
-                       property_name: name,
-                       decoder_name: "#{decoder_name}"
-                     }}
-
-                  _ ->
-                    {:ok,
-                     %{
-                       option: :required,
-                       property_name: name,
-                       decoder_name: "#{Naming.downcase_first(property_type.name)}Decoder"
-                     }}
-                end
-
-              {:error, error} ->
-                {:error, error}
-            end
+            create_product_clause(name, path, resolved_type, schema_def, schema_dict)
           end)
           |> CommonOperations.split_ok_and_errors()
 
@@ -136,6 +109,46 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
 
       _ ->
         {:ok, []}
+    end
+  end
+
+  @spec create_product_clause(
+          Types.typeIdentifier(),
+          URI.t(),
+          Types.typeDefinition(),
+          SchemaDefinition.t(),
+          Types.schemaDictionary()
+        ) :: {:ok, named_product_clause()} | {:error, String.t()}
+  defp create_product_clause(name, path, resolved_type, schema_def, schema_dict) do
+    case Resolver.resolve_type(
+           path,
+           resolved_type.path,
+           schema_def,
+           schema_dict
+         ) do
+      {:ok, {property_type, _property_schema}} ->
+        case property_type do
+          %PrimitiveType{} ->
+            decoder_name = determine_primitive_type_decoder(property_type.type)
+
+            {:ok,
+             %{
+               option: :required,
+               property_name: name,
+               decoder_name: "#{decoder_name}"
+             }}
+
+          _ ->
+            {:ok,
+             %{
+               option: :required,
+               property_name: name,
+               decoder_name: "#{Naming.downcase_first(property_type.name)}Decoder"
+             }}
+        end
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 
@@ -182,17 +195,7 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
 
       _ ->
         type_name = resolved_type.name |> Naming.normalize_identifier(:downcase)
-
-        decoder_name =
-          if type_name == "#" do
-            if resolved_schema.title != nil do
-              "#{Naming.downcase_first(resolved_schema.title)}Decoder"
-            else
-              "rootDecoder"
-            end
-          else
-            "#{type_name}Decoder"
-          end
+        decoder_name = determine_decoder_name(type_name, resolved_schema.title)
 
         decoder_name =
           check_qualified_name(decoder_name, resolved_schema, schema_def, module_name)
@@ -205,6 +208,19 @@ defmodule JS2E.Printer.Utils.ElmDecoders do
              decoder_name: decoder_name
            }
          ]}
+    end
+  end
+
+  @spec determine_decoder_name(String.t(), String.t() | nil) :: String.t()
+  defp determine_decoder_name(type_name, schema_title) do
+    if type_name == "#" do
+      if schema_title != nil do
+        "#{Naming.downcase_first(schema_title)}Decoder"
+      else
+        "rootDecoder"
+      end
+    else
+      "#{type_name}Decoder"
     end
   end
 

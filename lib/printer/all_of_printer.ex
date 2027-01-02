@@ -26,7 +26,7 @@ defmodule JS2E.Printer.AllOfPrinter do
   # Type
 
   @type_location Path.join(@templates_location, "types/product_type.elm.eex")
-  EEx.function_from_file(:defp, :type_template, @type_location, [
+  EEx.function_from_file(:def, :type_template, @type_location, [
     :product_type
   ])
 
@@ -86,7 +86,7 @@ defmodule JS2E.Printer.AllOfPrinter do
   # Decoder
 
   @decoder_location Path.join(@templates_location, "decoders/product_decoder.elm.eex")
-  EEx.function_from_file(:defp, :decoder_template, @decoder_location, [
+  EEx.function_from_file(:def, :decoder_template, @decoder_location, [
     :product_decoder
   ])
 
@@ -137,22 +137,7 @@ defmodule JS2E.Printer.AllOfPrinter do
              [resolved_type.name],
              context
            ) do
-      decoder_clauses =
-        decoder_clauses
-        |> Enum.map(fn clause ->
-          if clause.property_name == resolved_type.name do
-            %{clause | option: :custom}
-          else
-            option =
-              if clause.property_name in resolved_type.required do
-                :required
-              else
-                :optional
-              end
-
-            %{clause | option: option}
-          end
-        end)
+      decoder_clauses = determine_clauses_option(decoder_clauses, resolved_type)
 
       {:ok, decoder_clauses}
     else
@@ -161,10 +146,31 @@ defmodule JS2E.Printer.AllOfPrinter do
     end
   end
 
+  defp determine_clauses_option(decoder_clauses, resolved_type) do
+    decoder_clauses
+    |> Enum.map(fn clause ->
+      if clause.property_name == resolved_type.name do
+        %{clause | option: :custom}
+      else
+        option = determine_clause_option(clause, resolved_type)
+
+        %{clause | option: option}
+      end
+    end)
+  end
+
+  defp determine_clause_option(clause, resolved_type) do
+    if clause.property_name in resolved_type.required do
+      :required
+    else
+      :optional
+    end
+  end
+
   # Encoder
 
   @encoder_location Path.join(@templates_location, "encoders/product_encoder.elm.eex")
-  EEx.function_from_file(:defp, :encoder_template, @encoder_location, [:product_encoder])
+  EEx.function_from_file(:def, :encoder_template, @encoder_location, [:product_encoder])
 
   @impl JS2E.Printer.PrinterBehaviour
   @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
@@ -240,15 +246,7 @@ defmodule JS2E.Printer.AllOfPrinter do
                module_name
              ) do
         property_encoder =
-          if type_def.name != :anonymous do
-            %{
-              property_encoder
-              | required: child_name in required,
-                location: type_def.name <> "." <> property_encoder.name
-            }
-          else
-            %{property_encoder | required: child_name in required}
-          end
+          determine_encoder_options(property_encoder, type_def, child_name, required)
 
         {:ok, property_encoder}
       else
@@ -258,10 +256,22 @@ defmodule JS2E.Printer.AllOfPrinter do
     end)
   end
 
+  defp determine_encoder_options(property_encoder, type_def, child_name, required) do
+    if type_def.name != :anonymous do
+      %{
+        property_encoder
+        | required: child_name in required,
+          location: type_def.name <> "." <> property_encoder.name
+      }
+    else
+      %{property_encoder | required: child_name in required}
+    end
+  end
+
   # Fuzzer
 
   @fuzzer_location Path.join(@templates_location, "fuzzers/product_fuzzer.elm.eex")
-  EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [:product_fuzzer])
+  EEx.function_from_file(:def, :fuzzer_template, @fuzzer_location, [:product_fuzzer])
 
   @impl JS2E.Printer.PrinterBehaviour
   @spec print_fuzzer(Types.typeDefinition(), Context.t()) :: PrinterResult.t()

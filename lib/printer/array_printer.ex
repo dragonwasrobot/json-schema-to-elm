@@ -36,7 +36,7 @@ defmodule JS2E.Printer.ArrayPrinter do
   # Decoder
 
   @decoder_location Path.join(@templates_location, "decoders/list_decoder.elm.eex")
-  EEx.function_from_file(:defp, :decoder_template, @decoder_location, [
+  EEx.function_from_file(:def, :decoder_template, @decoder_location, [
     :list_decoder
   ])
 
@@ -60,9 +60,6 @@ defmodule JS2E.Printer.ArrayPrinter do
     else
       {:error, %ParserError{identifier: id, error_type: atom, message: str}} ->
         PrinterResult.new("", [PrinterError.new(id, atom, str)])
-
-      {:error, printer_error} ->
-        PrinterResult.new("", [printer_error])
     end
   end
 
@@ -105,7 +102,7 @@ defmodule JS2E.Printer.ArrayPrinter do
   # Encoder
 
   @encoder_location Path.join(@templates_location, "encoders/list_encoder.elm.eex")
-  EEx.function_from_file(:defp, :encoder_template, @encoder_location, [
+  EEx.function_from_file(:def, :encoder_template, @encoder_location, [
     :list_encoder
   ])
 
@@ -133,9 +130,6 @@ defmodule JS2E.Printer.ArrayPrinter do
     else
       {:error, %ParserError{identifier: id, error_type: atom, message: str}} ->
         PrinterResult.new("", [PrinterError.new(id, atom, str)])
-
-      {:error, printer_error} ->
-        PrinterResult.new("", [printer_error])
     end
   end
 
@@ -160,7 +154,7 @@ defmodule JS2E.Printer.ArrayPrinter do
   # Fuzzer
 
   @fuzzer_location Path.join(@templates_location, "fuzzers/list_fuzzer.elm.eex")
-  EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [
+  EEx.function_from_file(:def, :fuzzer_template, @fuzzer_location, [
     :list_fuzzer
   ])
 
@@ -194,9 +188,6 @@ defmodule JS2E.Printer.ArrayPrinter do
     else
       {:error, %ParserError{identifier: id, error_type: atom, message: str}} ->
         PrinterResult.new("", [PrinterError.new(id, atom, str)])
-
-      {:error, printer_error} ->
-        PrinterResult.new("", [printer_error])
     end
   end
 

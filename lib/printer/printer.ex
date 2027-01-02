@@ -351,7 +351,7 @@ defmodule JS2E.Printer do
       is_test == true and module_name != "" ->
         "./#{@output_location}/tests/#{module_name}/#{file_name}Tests.elm"
 
-      is_test == true and module_name == nil ->
+      is_test == true ->
         "./#{@output_location}/tests/#{file_name}Tests.elm"
 
       module_name != "" ->

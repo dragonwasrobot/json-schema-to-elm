@@ -75,35 +75,56 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
         resolved_schema,
         %Context{schema_def: schema_def, schema_dict: schema_dict, module_name: module_name}
       ) do
+    handle_all_of_case = fn types ->
+      types
+      |> Enum.map(fn {_name, path} ->
+        Resolver.resolve_type(
+          path,
+          resolved_type.path,
+          schema_def,
+          schema_dict
+        )
+      end)
+      |> CommonOperations.split_ok_and_errors()
+    end
+
+    handle_object_case = fn properties ->
+      properties
+      |> Enum.map(fn {_name, path} ->
+        Resolver.resolve_type(
+          path,
+          resolved_type.path,
+          schema_def,
+          schema_dict
+        )
+      end)
+      |> CommonOperations.split_ok_and_errors()
+    end
+
+    create_fuzzer_names = fn resolved_pairs ->
+      resolved_pairs
+      |> Enum.map(fn {resolved_type, schema} ->
+        do_create_fuzzer_name(
+          resolved_type.name,
+          resolved_type,
+          schema,
+          schema_def,
+          module_name
+        )
+      end)
+    end
+
     if resolved_type.name == :anonymous do
       {resolved_pairs, errors} =
         case resolved_type do
           %AllOfType{} ->
-            resolved_type.types
-            |> Enum.map(fn {_name, path} ->
-              Resolver.resolve_type(
-                path,
-                resolved_type.path,
-                schema_def,
-                schema_dict
-              )
-            end)
-            |> CommonOperations.split_ok_and_errors()
+            handle_all_of_case.(resolved_type.types)
 
           %ArrayType{} ->
             {[], []}
 
           %ObjectType{} ->
-            resolved_type.properties
-            |> Enum.map(fn {_name, path} ->
-              Resolver.resolve_type(
-                path,
-                resolved_type.path,
-                schema_def,
-                schema_dict
-              )
-            end)
-            |> CommonOperations.split_ok_and_errors()
+            handle_object_case.(resolved_type.properties)
 
           _ ->
             # Any other cases?
@@ -113,18 +134,7 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
       if errors != [] do
         {:error, errors}
       else
-        fuzzer_names =
-          resolved_pairs
-          |> Enum.map(fn {resolved_type, schema} ->
-            do_create_fuzzer_name(
-              resolved_type.name,
-              resolved_type,
-              schema,
-              schema_def,
-              module_name
-            )
-          end)
-
+        fuzzer_names = create_fuzzer_names.(resolved_pairs)
         {:ok, fuzzer_names}
       end
     else
@@ -175,7 +185,7 @@ defmodule JS2E.Printer.Utils.ElmFuzzers do
     end
   end
 
-  @doc ~S"""
+  @doc """
   Converts a primitive value type into the corresponding Elm fuzzer.
 
   ## Examples

@@ -5,7 +5,8 @@ defmodule JS2E.Printer.Utils.ElmTypes do
   """
 
   alias JS2E.Printer
-  alias JsonSchema.{Resolver, Types}
+  alias JsonSchema.{Parser, Resolver, Types}
+  alias Parser.ParserError
   alias Printer.{Context, PrinterError, Utils}
   alias Types.{ArrayType, ObjectType, PrimitiveType, SchemaDefinition}
   alias Utils.{CommonOperations, Naming}
@@ -74,29 +75,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
         {type_names, errors} =
           resolved_type.properties
           |> Enum.map(fn {name, path} ->
-            case Resolver.resolve_type(
-                   path,
-                   resolved_type.path,
-                   context_schema,
-                   schema_dict
-                 ) do
-              {:ok, {property_type, _property_schema}} ->
-                case property_type do
-                  %PrimitiveType{} ->
-                    primitive_type = determine_primitive_type_name(property_type.type)
-                    {:ok, %{name: name, type: primitive_type}}
-
-                  _ ->
-                    {:ok,
-                     %{
-                       name: name,
-                       type: Naming.upcase_first(property_type.name)
-                     }}
-                end
-
-              {:error, error} ->
-                {:error, error}
-            end
+            create_object_field(name, path, resolved_type.path, context_schema, schema_dict)
           end)
           |> CommonOperations.split_ok_and_errors()
 
@@ -119,50 +98,16 @@ defmodule JS2E.Printer.Utils.ElmTypes do
           URI.t(),
           Context.t()
         ) :: {:ok, [named_field()]} | {:error, PrinterError.t()}
-  def do_create_field(property_name, resolved_type, resolved_schema, parent, %Context{
-        schema_def: schema_def,
-        schema_dict: schema_dict,
-        module_name: module_name
-      }) do
+  def do_create_field(property_name, resolved_type, resolved_schema, parent, context) do
     case resolved_type do
       %ArrayType{} ->
-        case Resolver.resolve_type(
-               resolved_type.items,
-               parent,
-               schema_def,
-               schema_dict
-             ) do
-          {:ok, {items_type, _items_schema}} ->
-            case items_type do
-              %PrimitiveType{} ->
-                primitive_type = determine_primitive_type_name(items_type.type)
-
-                {:ok,
-                 [
-                   %{
-                     name: property_name,
-                     type: "List #{primitive_type}"
-                   }
-                 ]}
-
-              _ ->
-                type_name = "List #{Naming.upcase_first(items_type.name)}"
-
-                field =
-                  check_qualified_name(
-                    property_name,
-                    type_name,
-                    resolved_schema,
-                    schema_def,
-                    module_name
-                  )
-
-                {:ok, [field]}
-            end
-
-          {:error, error} ->
-            {:error, error}
-        end
+        create_array_field(
+          resolved_type.items,
+          property_name,
+          parent,
+          resolved_schema,
+          context
+        )
 
       %PrimitiveType{} ->
         primitive_type = determine_primitive_type_name(resolved_type.type)
@@ -176,11 +121,97 @@ defmodule JS2E.Printer.Utils.ElmTypes do
             property_name,
             type_name,
             resolved_schema,
-            schema_def,
-            module_name
+            context.schema_def,
+            context.module_name
           )
 
         {:ok, [field]}
+    end
+  end
+
+  @spec create_array_field(
+          Types.typeIdentifier(),
+          String.t(),
+          Types.typeIdentifier(),
+          SchemaDefinition.t(),
+          Context.t()
+        ) :: {:ok, named_field} | {:error, ParserError.t()}
+  defp create_array_field(items, property_name, parent, resolved_schema, context) do
+    resolved_item_type =
+      Resolver.resolve_type(
+        items,
+        parent,
+        context.schema_def,
+        context.schema_dict
+      )
+
+    case resolved_item_type do
+      {:ok, {items_type, _items_schema}} ->
+        case items_type do
+          %PrimitiveType{} ->
+            primitive_type = determine_primitive_type_name(items_type.type)
+
+            {:ok,
+             [
+               %{
+                 name: property_name,
+                 type: "List #{primitive_type}"
+               }
+             ]}
+
+          _ ->
+            type_name = "List #{Naming.upcase_first(items_type.name)}"
+
+            field =
+              check_qualified_name(
+                property_name,
+                type_name,
+                resolved_schema,
+                context.schema_def,
+                context.module_name
+              )
+
+            {:ok, [field]}
+        end
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
+  @spec create_object_field(
+          String.t(),
+          URI.t(),
+          URI.t(),
+          SchemaDefinition.t(),
+          Types.schemaDictionary()
+        ) :: {:ok, named_field} | {:error, String.t()}
+  defp create_object_field(name, path, parent_path, schema_def, schema_dict) do
+    resolved_property_type =
+      Resolver.resolve_type(
+        path,
+        parent_path,
+        schema_def,
+        schema_dict
+      )
+
+    case resolved_property_type do
+      {:ok, {property_type, _property_schema}} ->
+        case property_type do
+          %PrimitiveType{} ->
+            primitive_type = determine_primitive_type_name(property_type.type)
+            {:ok, %{name: name, type: primitive_type}}
+
+          _ ->
+            {:ok,
+             %{
+               name: name,
+               type: Naming.upcase_first(property_type.name)
+             }}
+        end
+
+      {:error, error} ->
+        {:error, error}
     end
   end
 
@@ -222,7 +253,7 @@ defmodule JS2E.Printer.Utils.ElmTypes do
     end
   end
 
-  @doc ~S"""
+  @doc """
   Converts a primitive value type into the corresponding Elm type.
 
   ## Examples
