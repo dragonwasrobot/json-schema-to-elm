@@ -4,7 +4,8 @@ defmodule JS2E.Printer.Utils.Naming do
   identifiers in the Elm output.
   """
 
-  alias JsonSchema.Types.SchemaDefinition
+  alias JsonSchema.Types
+  alias Types.SchemaDefinition
 
   @spec create_root_name(String.t(), SchemaDefinition.t()) :: String.t()
   def create_root_name(name, schema_def) do
@@ -76,17 +77,24 @@ defmodule JS2E.Printer.Utils.Naming do
       iex> normalize_identifier("i_want_to_be_camel_cased")
       "iWantToBeCamelCased"
 
+      iex> normalize_identifier(:anonymous, :upcase)
+      "Unnamed"
+
   """
-  @spec normalize_identifier(String.t(), casing) :: String.t()
+  @spec normalize_identifier(String.t() | :anonymous, casing) :: String.t()
   def normalize_identifier(identifier, casing \\ :none) do
     normalized_identifier =
-      identifier
-      |> kebab_to_camel_case
-      |> snake_to_camel_case
-      |> space_to_camel_case
-      |> normalize_name
-      |> normalize_symbols
-      |> downcase_first
+      if identifier == :anonymous do
+        "Unnamed"
+      else
+        identifier
+        |> kebab_to_camel_case
+        |> snake_to_camel_case
+        |> space_to_camel_case
+        |> normalize_name
+        |> normalize_symbols
+        |> downcase_first
+      end
 
     case casing do
       :none ->
