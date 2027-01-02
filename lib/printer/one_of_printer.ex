@@ -25,7 +25,7 @@ defmodule JS2E.Printer.OneOfPrinter do
   # Type
 
   @type_location Path.join(@templates_location, "types/sum_type.elm.eex")
-  EEx.function_from_file(:defp, :type_template, @type_location, [
+  EEx.function_from_file(:def, :type_template, @type_location, [
     :sum_type
   ])
 
@@ -93,7 +93,7 @@ defmodule JS2E.Printer.OneOfPrinter do
   # Decoder
 
   @decoder_location Path.join(@templates_location, "decoders/sum_decoder.elm.eex")
-  EEx.function_from_file(:defp, :decoder_template, @decoder_location, [
+  EEx.function_from_file(:def, :decoder_template, @decoder_location, [
     :sum_decoder
   ])
 
@@ -173,7 +173,7 @@ defmodule JS2E.Printer.OneOfPrinter do
   # Encoder
 
   @encoder_location Path.join(@templates_location, "encoders/sum_encoder.elm.eex")
-  EEx.function_from_file(:defp, :encoder_template, @encoder_location, [:sum_encoder])
+  EEx.function_from_file(:def, :encoder_template, @encoder_location, [:sum_encoder])
 
   @impl JS2E.Printer.PrinterBehaviour
   @spec print_encoder(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
@@ -242,7 +242,7 @@ defmodule JS2E.Printer.OneOfPrinter do
   # Fuzzer
 
   @fuzzer_location Path.join(@templates_location, "fuzzers/sum_fuzzer.elm.eex")
-  EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [:sum_fuzzer])
+  EEx.function_from_file(:def, :fuzzer_template, @fuzzer_location, [:sum_fuzzer])
 
   @impl JS2E.Printer.PrinterBehaviour
   @spec print_fuzzer(

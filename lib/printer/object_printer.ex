@@ -29,7 +29,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   # Type
 
   @type_location Path.join(@templates_location, "types/product_type.elm.eex")
-  EEx.function_from_file(:defp, :type_template, @type_location, [:product_type])
+  EEx.function_from_file(:def, :type_template, @type_location, [:product_type])
 
   @impl JS2E.Printer.PrinterBehaviour
   @spec print_type(Types.typeDefinition(), Context.t()) :: PrinterResult.t()
@@ -106,7 +106,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   # Decoder
 
   @decoder_location Path.join(@templates_location, "decoders/product_decoder.elm.eex")
-  EEx.function_from_file(:defp, :decoder_template, @decoder_location, [
+  EEx.function_from_file(:def, :decoder_template, @decoder_location, [
     :product_decoder
   ])
 
@@ -193,7 +193,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   # Encoder
 
   @encoder_location Path.join(@templates_location, "encoders/product_encoder.elm.eex")
-  EEx.function_from_file(:defp, :encoder_template, @encoder_location, [
+  EEx.function_from_file(:def, :encoder_template, @encoder_location, [
     :product_encoder
   ])
 
@@ -268,7 +268,7 @@ defmodule JS2E.Printer.ObjectPrinter do
   # Fuzzer
 
   @fuzzer_location Path.join(@templates_location, "fuzzers/product_fuzzer.elm.eex")
-  EEx.function_from_file(:defp, :fuzzer_template, @fuzzer_location, [
+  EEx.function_from_file(:def, :fuzzer_template, @fuzzer_location, [
     :product_fuzzer
   ])
 

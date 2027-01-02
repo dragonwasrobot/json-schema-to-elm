@@ -9,7 +9,7 @@ defmodule JS2E.Printer.Context do
 
   typedstruct do
     field(:schema_def, SchemaDefinition.t(), enforce: true)
-    field(:schema_dict, Types.schemaDictioary(), enforce: true)
+    field(:schema_dict, Types.schemaDictionary(), enforce: true)
     field(:module_name, String.t(), enforce: true)
   end
 

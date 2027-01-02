@@ -17,7 +17,7 @@ defmodule JS2E.Printer.PreamblePrinter do
                        "preamble/preamble.elm.eex"
                      )
 
-  EEx.function_from_file(:defp, :preamble_template, @preamble_location, [
+  EEx.function_from_file(:def, :preamble_template, @preamble_location, [
     :prefix,
     :title,
     :description,
@@ -45,7 +45,7 @@ defmodule JS2E.Printer.PreamblePrinter do
                            )
 
   EEx.function_from_file(
-    :defp,
+    :def,
     :tests_preamble_template,
     @tests_preamble_location,
     [

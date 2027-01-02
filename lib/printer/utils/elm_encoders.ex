@@ -78,24 +78,7 @@ defmodule JS2E.Printer.Utils.ElmEncoders do
         context_schema,
         module_name
       ) do
-    encoder_name =
-      case resolved_type do
-        %PrimitiveType{} ->
-          determine_primitive_type_encoder(resolved_type.type)
-
-        _ ->
-          type_name = resolved_type.name |> Naming.normalize_identifier(:upcase)
-
-          if type_name == "#" do
-            if resolved_schema.title != nil do
-              "encode#{Naming.upcase_first(resolved_schema.title)}"
-            else
-              "encodeRoot"
-            end
-          else
-            "encode#{Naming.upcase_first(type_name)}"
-          end
-      end
+    encoder_name = determine_encoder_name(resolved_type, resolved_schema)
 
     if resolved_schema.id != context_schema.id do
       {:ok,
@@ -116,7 +99,29 @@ defmodule JS2E.Printer.Utils.ElmEncoders do
     end
   end
 
-  @doc ~S"""
+  @spec determine_encoder_name(Types.typeDefinition(), SchemaDefinition.t()) :: String.t()
+  defp determine_encoder_name(resolved_type, resolved_schema) do
+    case resolved_type do
+      %PrimitiveType{} ->
+        determine_primitive_type_encoder(resolved_type.type)
+
+      _ ->
+        type_name = resolved_type.name |> Naming.normalize_identifier(:upcase)
+
+        cond do
+          type_name == "#" and resolved_schema.title != nil ->
+            "encode#{Naming.upcase_first(resolved_schema.title)}"
+
+          type_name == "#" ->
+            "encodeRoot"
+
+          true ->
+            "encode#{Naming.upcase_first(type_name)}"
+        end
+    end
+  end
+
+  @doc """
   Converts a primitive value type into the corresponding Elm encoder.
 
   ## Examples
